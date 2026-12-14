@@ -306,25 +306,27 @@ func TestPromptHeaderLines(t *testing.T) {
 			"with a for loop, returning zero for any n below one.",
 	}}
 	lines := m.promptHeaderLines(40)
-	if len(lines) < 2 {
-		t.Fatalf("long prompt should wrap to the pane width, got %v", lines)
+	if len(lines) < 4 { // label, ≥2 wrapped rows, closing rule
+		t.Fatalf("long prompt should wrap into a card, got %v", lines)
+	}
+	plain := func(s string) string { return ansiRE.ReplaceAllString(s, "") }
+	if got := plain(lines[0]); !strings.HasPrefix(got, "▌ TASK") {
+		t.Fatalf("first line should be the TASK label: %q", got)
 	}
 	for i, ln := range lines {
-		if i == 0 && !strings.HasPrefix(ln, "Challenge: ") {
-			t.Fatalf("first line missing challenge label: %q", ln)
+		if w := len([]rune(plain(ln))); w > 40 {
+			t.Fatalf("line %d exceeds the pane width (%d): %q", i, w, plain(ln))
 		}
-		if i > 0 && !strings.HasPrefix(ln, "           ") {
-			t.Fatalf("wrapped line %d should align under challenge text: %q", i, ln)
-		}
-		if len(ln) > 40 {
-			t.Fatalf("line %d exceeds the pane width: %q", i, ln)
+		if i > 0 && i < len(lines)-1 && !strings.HasPrefix(plain(ln), "▌ ") {
+			t.Fatalf("body line %d should carry the card bar: %q", i, plain(ln))
 		}
 	}
-	// Python uses the same description block; it must not look like source.
-	m.current.Lang = ""
-	if got := m.promptHeaderLines(60)[0]; !strings.HasPrefix(got, "Challenge: ") || strings.HasPrefix(got, "# ") {
-		t.Fatalf("python prompt should render as a description header: %q", got)
+	// Folded (:task), the card is one line.
+	m.taskCollapsed = true
+	if got := m.promptHeaderLines(40); len(got) != 1 || !strings.Contains(plain(got[0]), "Write SumTo") {
+		t.Fatalf("folded card should be one line with the prompt start, got %q", got)
 	}
+	m.taskCollapsed = false
 	// Very long prompts are capped.
 	m.current.Prompt = strings.Repeat("word ", 200)
 	if got := m.promptHeaderLines(30); len(got) > maxPromptHeaderLines {

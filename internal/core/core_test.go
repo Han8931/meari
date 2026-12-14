@@ -2,8 +2,11 @@ package core
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"meari/internal/config"
 	"meari/internal/tutor"
@@ -164,5 +167,29 @@ func TestModelAnswerOffline(t *testing.T) {
 	}
 	if ans == "" {
 		t.Fatal("expected an offline model-answer fallback")
+	}
+}
+
+func TestRecentNotesNewestFirstOwnNotesOnly(t *testing.T) {
+	dir := t.TempDir()
+	v, err := vault.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := New(v, nil)
+	for _, p := range []string{"a.md", "b.md", "c.md"} {
+		if _, err := s.SaveNote(p, "# "+p+"\n"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	old := time.Now().Add(-time.Hour)
+	_ = os.Chtimes(filepath.Join(dir, "a.md"), old, old)
+	_ = os.Chtimes(filepath.Join(dir, "c.md"), old.Add(-time.Hour), old.Add(-time.Hour))
+	got, err := s.RecentNotes(2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 || got[0].Path != "b.md" || got[1].Path != "a.md" {
+		t.Fatalf("want b.md, a.md newest first, got %+v", got)
 	}
 }

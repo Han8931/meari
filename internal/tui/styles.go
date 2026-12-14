@@ -39,6 +39,9 @@ var (
 	paneTitleBlur    = lipgloss.NewStyle().Foreground(lipgloss.Color("246")).Background(lipgloss.Color("236")).Padding(0, 1)
 	sectionTabActive = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("232")).Background(lipgloss.Color("39"))
 	sectionTabIdle   = lipgloss.NewStyle().Foreground(lipgloss.Color("246")).Background(lipgloss.Color("237"))
+	taskBarStyle     = lipgloss.NewStyle().Foreground(lipgloss.Color("215"))
+	taskLabelStyle   = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("215"))
+	taskTextStyle    = lipgloss.NewStyle().Foreground(lipgloss.Color("252"))
 	statusPill       = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("232")).Background(lipgloss.Color("39"))
 
 	hintStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("244"))

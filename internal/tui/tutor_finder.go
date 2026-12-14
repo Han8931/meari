@@ -169,7 +169,7 @@ func (m Model) lessonFinderView() string {
 	b.WriteString(hintStyle.Render(",ff · type to filter · enter jump · esc close"))
 	return lipgloss.NewStyle().
 		Border(lipgloss.RoundedBorder()).
-		BorderForeground(lipgloss.Color("39")).
+		BorderForeground(paneTitleFocus.GetBackground()).
 		Padding(1, 2).
 		Width(w).
 		Render(b.String())

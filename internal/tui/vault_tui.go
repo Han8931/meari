@@ -2215,29 +2215,14 @@ func (m VaultModel) essayHeaderLines(w int) []string {
 	if !m.studyMode || strings.TrimSpace(m.studyPrompt) == "" {
 		return nil
 	}
-	avail := w - 2
-	if avail < 8 {
-		avail = 8
-	}
-	lines := wrapWords("Essay: "+m.studyPrompt, avail)
-	if len(lines) > maxPromptHeaderLines {
-		lines = lines[:maxPromptHeaderLines]
-		lines[maxPromptHeaderLines-1] += " …"
-	}
-	for i := range lines {
-		lines[i] = "> " + lines[i]
-	}
-	return lines
+	return taskCard("ESSAY", ":grade · :answer · :done", m.studyPrompt, w, false, maxPromptHeaderLines)
 }
 
 func (m VaultModel) editorPaneView(w int) string {
 	if m.current == "" && !m.studyMode && m.editor.Value() == "" {
 		return emptyNoteView()
 	}
-	var lines []string
-	for _, ln := range m.essayHeaderLines(w) {
-		lines = append(lines, promptHeaderStyle.MaxWidth(w).Render(ln))
-	}
+	lines := m.essayHeaderLines(w)
 	lines = append(lines, m.editor.View())
 	lines = append(lines, m.backlinkFooterLines(w)...)
 	return strings.Join(lines, "\n")
@@ -2307,7 +2292,7 @@ func (m VaultModel) finderView() string {
 	b.WriteString(hintStyle.Render(hint))
 	return lipgloss.NewStyle().
 		Border(lipgloss.RoundedBorder()).
-		BorderForeground(lipgloss.Color("39")).
+		BorderForeground(paneTitleFocus.GetBackground()).
 		Padding(1, 2).
 		Width(w).
 		Render(b.String())

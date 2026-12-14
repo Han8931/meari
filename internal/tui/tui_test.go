@@ -406,7 +406,7 @@ func TestDashboardViewRenders(t *testing.T) {
 		"What will you learn today?",
 		"Continue", "Hello, Go",
 		"Courses", "Go (Beginner)", "Go (Advanced)",
-		"A topic of my own", "Open the vault",
+		"A topic of my own", "Open my notes",
 	} {
 		if !strings.Contains(ansi.Strip(out), want) {
 			t.Errorf("dashboard missing %q:\n%s", want, out)
@@ -418,7 +418,7 @@ func TestDashboardViewRenders(t *testing.T) {
 	}
 }
 
-// Choosing "Open the vault" leaves the tutor with the switch target set, so
+// Choosing "Open my notes" leaves the tutor with the switch target set, so
 // the shell loop opens the vault TUI.
 func TestSetupDashboardOpensVault(t *testing.T) {
 	m := newModel(testDeps(t))

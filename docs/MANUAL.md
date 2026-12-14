@@ -297,7 +297,10 @@ with everything you can do (`↑`/`↓` or `j`/`k` to move, `Enter` to choose,
   progress. Entering one starts it directly — a course carries its own level,
   so there are no follow-up questions.
 - **A topic of my own** — type anything; the AI writes the lesson and challenge.
-- **Open the vault** — jump straight to the notes vault instead.
+- **Recent notes** — your three most recently edited notes; choosing one opens it in
+  the NOTES section.
+- **Open my notes** — jump straight to the NOTES section instead (`Ctrl-T` does the same
+  from anywhere).
 
 **The seeded Go track.** On first launch Meari writes its built-in Go course —
 pre-authored and fully offline, going deep from imperative basics & the type
@@ -349,6 +352,8 @@ table, so they are always complete.
 - `:vault` (or `Ctrl-T`) — switch to the NOTES section; `Ctrl-T` / `:tutor` from there
   switches back, and your course session is exactly where you left it.
 - `:progress` — progress summary (completion bars + activity).
+- `:task` — fold the TASK card above the code editor to one line (and back), when a
+  long challenge prompt is taking too much room.
 - `:clear` — clear the chat transcript. `:clear progress` / `:clear drafts` wipe saved
   history / drafts (each confirms first).
 

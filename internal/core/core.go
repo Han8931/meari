@@ -79,6 +79,31 @@ func (s *Service) ListNotes() ([]NoteMeta, error) {
 	return out, nil
 }
 
+// RecentNotes returns up to n of the learner's own notes (course material
+// excluded), most recently modified first — for a "pick up where you left
+// off" list.
+func (s *Service) RecentNotes(n int) ([]NoteMeta, error) {
+	notes, err := s.vault.List()
+	if err != nil {
+		return nil, err
+	}
+	own := notes[:0]
+	for _, nt := range notes {
+		if _, mounted := inMount(nt.RelPath); !mounted {
+			own = append(own, nt)
+		}
+	}
+	sort.SliceStable(own, func(i, j int) bool { return own[i].Modified.After(own[j].Modified) })
+	if n >= 0 && len(own) > n {
+		own = own[:n]
+	}
+	out := make([]NoteMeta, 0, len(own))
+	for _, nt := range own {
+		out = append(out, metaOf(nt))
+	}
+	return out, nil
+}
+
 // TreeEntry is one node of the vault's on-disk structure: a directory or a
 // markdown note. Paths are vault-relative and "/"-separated; Name is the
 // display name (the base name, without ".md" for notes), so file-tree UIs

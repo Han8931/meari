@@ -1064,12 +1064,52 @@ func (c chatModel) view() string {
 		return c.overlayCursor(c.overlaySelection(c.vp.View()))
 	}
 	parts := make([]string, 0, 4)
-	parts = append(parts, c.overlaySelection(c.vp.View()))
+	parts = append(parts, c.withEmptyHint(c.overlaySelection(c.vp.View())))
 	if c.busy != "" {
 		parts = append(parts, c.busyLine())
 	}
 	parts = append(parts, c.inputRule(), c.inputView())
 	return strings.Join(parts, "\n")
+}
+
+// hasConversation reports whether anyone has said anything yet (system
+// notices like the note-name divider don't count).
+func (c chatModel) hasConversation() bool {
+	for _, b := range c.blocks {
+		switch b.role {
+		case roleUser, roleTutor, roleLesson, roleQuiz:
+			return true
+		}
+	}
+	return false
+}
+
+// withEmptyHint writes a short "how to use this pane" note into the blank
+// rows below the transcript until the first message, so an empty chat says
+// what it is for. Only blank rows are replaced: line count is unchanged.
+func (c chatModel) withEmptyHint(view string) string {
+	if c.hasConversation() || c.busy != "" {
+		return view
+	}
+	lines := strings.Split(view, "\n")
+	last := -1
+	for i, ln := range lines {
+		if strings.TrimSpace(ansi.Strip(ln)) != "" {
+			last = i
+		}
+	}
+	w := max(8, c.w)
+	hint := wrapWords("Ask meari anything about what's open — it sees your note, lesson, or code.", w)
+	hint = append(hint, "")
+	hint = append(hint, wrapWords("enter send · ⌥o copy a reply · ⌃p commands", w)...)
+	start := last + 2
+	if start+len(hint) > len(lines) {
+		return view
+	}
+	for i, h := range hint {
+		lines[start+i] = hintStyle.Render(h)
+	}
+	return strings.Join(lines, "\n")
 }
 
 // inputView renders the typing area on a full-width grey wash. The textarea

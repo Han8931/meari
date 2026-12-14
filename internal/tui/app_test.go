@@ -3,6 +3,7 @@ package tui
 import (
 	"strings"
 	"testing"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 )
@@ -144,5 +145,68 @@ func TestAppSwitchesFromTheDashboard(t *testing.T) {
 	a = appStep(t, a, tea.KeyMsg{Type: tea.KeyCtrlT})
 	if a.active != SwitchToVault {
 		t.Fatal("⌃t should switch from the dashboard to notes")
+	}
+}
+
+// collect runs cmd (expanding batches) and returns the messages produced,
+// skipping any command that doesn't return promptly (timers, blinks).
+func collect(cmd tea.Cmd) []tea.Msg {
+	if cmd == nil {
+		return nil
+	}
+	ch := make(chan tea.Msg, 1)
+	go func() { ch <- cmd() }()
+	var msg tea.Msg
+	select {
+	case msg = <-ch:
+	case <-time.After(300 * time.Millisecond):
+		return nil
+	}
+	if b, ok := msg.(tea.BatchMsg); ok {
+		var out []tea.Msg
+		for _, c := range b {
+			out = append(out, collect(c)...)
+		}
+		return out
+	}
+	return []tea.Msg{msg}
+}
+
+func TestDashboardRecentNoteOpensInNotes(t *testing.T) {
+	d := testDepsSeeded(t)
+	if _, err := d.Svc.SaveNote("math/Limits.md", "# Limits\n\nbody\n"); err != nil {
+		t.Fatal(err)
+	}
+	a := NewApp(SwitchToTutor, d, d.Svc, d.Cfg)
+	a = appStep(t, a, tea.WindowSizeMsg{Width: 120, Height: 30})
+	idx := -1
+	for i, e := range a.tutor.dash {
+		if e.kind == dashNote && e.id == "math/Limits.md" {
+			idx = i
+		}
+	}
+	if idx < 0 {
+		t.Fatalf("dashboard should list the recent note, got %+v", a.tutor.dash)
+	}
+	if !strings.Contains(ansiRE.ReplaceAllString(a.View(), ""), "Recent notes") {
+		t.Fatal("the dashboard should show a Recent notes section")
+	}
+	a.tutor.setupCursor = idx
+	tm, cmd := a.tutor.setupSelect()
+	a.tutor = tm.(Model)
+	tm2, cmd2 := a.Update(route(SwitchToTutor, cmd)())
+	a = tm2.(App)
+	if a.active != SwitchToVault {
+		t.Fatalf("picking a note should switch to notes, active=%v", a.active)
+	}
+	for _, m := range collect(cmd2) {
+		if r, ok := m.(routed); ok {
+			if _, isOpen := r.msg.(vOpenedMsg); isOpen {
+				a = appStep(t, a, r)
+			}
+		}
+	}
+	if a.vault.current != "math/Limits.md" || a.vault.focus != paneEditor {
+		t.Fatalf("the note should be open and focused, got %q focus=%v", a.vault.current, a.vault.focus)
 	}
 }

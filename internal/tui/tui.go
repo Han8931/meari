@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path"
 	"regexp"
 	"sort"
 	"strconv"
@@ -82,6 +83,7 @@ const (
 	dashScratch                  // a blank tutor: no lesson, just chat with meari
 	dashTopic                    // ask the AI for a custom topic
 	dashVault                    // switch to the notes vault
+	dashNote                     // open a recent note in the vault (id = note path)
 )
 
 // dashEntry is one selectable row of the launch dashboard.
@@ -202,6 +204,12 @@ type Model struct {
 
 	// inApp is set when the screen runs inside App (top-bar section tabs).
 	inApp bool
+	// taskCollapsed folds the challenge card above the editor to one line
+	// (:task).
+	taskCollapsed bool
+	// openNote is a vault note path the dashboard asked App to open when it
+	// switches to the vault (consumed by App).
+	openNote string
 
 	// Chat drag-selection state: a left press on the chat anchors a selection;
 	// motion with the button held sweeps it out (Alt-C copies).
@@ -381,6 +389,22 @@ func (m Model) dashboardEntries() []dashEntry {
 			meta:    "pick up where you left off",
 		})
 	}
+	// Recent notes only make sense where the vault is one keystroke away.
+	if m.inApp && m.deps.Svc != nil {
+		if recent, err := m.deps.Svc.RecentNotes(3); err == nil {
+			for _, n := range recent {
+				title := n.Title
+				if title == "" {
+					title = strings.TrimSuffix(path.Base(n.Path), ".md")
+				}
+				meta := "note"
+				if dir := path.Dir(n.Path); dir != "." {
+					meta = dir
+				}
+				out = append(out, dashEntry{kind: dashNote, id: n.Path, section: "Recent notes", title: title, meta: meta})
+			}
+		}
+	}
 	for _, c := range metas {
 		level := c.Level
 		if level == "" {
@@ -403,8 +427,8 @@ func (m Model) dashboardEntries() []dashEntry {
 			meta: "a blank tutor — ask anything, no lesson"},
 		dashEntry{kind: dashTopic, section: "Or", title: "A topic of my own",
 			meta: "the AI writes a lesson + challenge"},
-		dashEntry{kind: dashVault, section: "Or", title: "Open the vault",
-			meta: "notes, lessons, build courses"},
+		dashEntry{kind: dashVault, section: "Or", title: "Open my notes",
+			meta: "browse, write, build courses (⌃t)"},
 	)
 }
 
@@ -1640,7 +1664,7 @@ func modalCard(title, body, hint string) string {
 	}
 	return lipgloss.NewStyle().
 		Border(lipgloss.RoundedBorder()).
-		BorderForeground(lipgloss.Color("39")).
+		BorderForeground(paneTitleFocus.GetBackground()).
 		Padding(1, 3).
 		Width(56).
 		Render(inner)
@@ -1761,7 +1785,11 @@ func (m Model) setupSelect() (tea.Model, tea.Cmd) {
 			m.advance(stepTopic)
 		case dashVault:
 			m.exit = SwitchToVault
-			return m, tea.Quit // the shell loop opens the vault
+			return m, tea.Quit // App switches to the vault
+		case dashNote:
+			m.exit = SwitchToVault
+			m.openNote = e.id // App opens it in the vault on arrival
+			return m, tea.Quit
 		}
 	case stepLevel:
 		m.level = []string{"beginner", "intermediate", "advanced"}[m.setupCursor]
@@ -3148,7 +3176,7 @@ func (m Model) setupView() string {
 
 	return lipgloss.NewStyle().
 		Border(lipgloss.RoundedBorder()).
-		BorderForeground(lipgloss.Color("39")).
+		BorderForeground(paneTitleFocus.GetBackground()).
 		Padding(1, 3).
 		Width(56).
 		Render(card)
@@ -3328,10 +3356,10 @@ func titleCase(s string) string {
 // exactly w×h (plus the 1-cell border) so it can never overflow the layout
 // regardless of how many lines the sub-view produced.
 func (m Model) editorPaneView(w int) string {
-	var lines []string
-	for _, ln := range m.promptHeaderLines(w) {
-		lines = append(lines, promptHeaderStyle.MaxWidth(w).Render(ln))
+	if m.current.ID == "" && m.editor.Value() == "" {
+		return emptyChallengeView(m.curriculum)
 	}
+	lines := m.promptHeaderLines(w)
 	lines = append(lines, m.editor.View())
 	return strings.Join(lines, "\n")
 }
@@ -3550,7 +3578,19 @@ func (m *Model) loadStarterOrDraft(ch tutor.Challenge) (code string, stale bool)
 }
 
 // maxPromptHeaderLines caps how much pane height the pinned statement may take.
-const maxPromptHeaderLines = 6
+const maxPromptHeaderLines = 7
+
+// emptyChallengeView fills the editor slot before any challenge is open.
+func emptyChallengeView(curriculum bool) string {
+	rows := []string{"", "  No challenge open", ""}
+	if curriculum {
+		rows = append(rows, "  pick a quiz in the course tree (⌃w h, then enter)")
+	} else {
+		rows = append(rows, "  :topic     pick a course", "  ⌃n         next challenge")
+	}
+	rows = append(rows, "  ⌃p         all commands")
+	return hintStyle.Render(strings.Join(rows, "\n"))
+}
 
 // promptHeaderLines wraps the current challenge's statement to the pane width
 // as a pinned description block above the numbered editor buffer.
@@ -3561,24 +3601,7 @@ func (m Model) promptHeaderLines(w int) []string {
 	if m.curriculum && m.currentTopicView != "quiz" {
 		return nil
 	}
-	marker := "Challenge: "
-	avail := w - len(marker)
-	if avail < 8 {
-		avail = 8
-	}
-	lines := wrapWords(m.current.Prompt, avail)
-	if len(lines) > maxPromptHeaderLines {
-		lines = lines[:maxPromptHeaderLines]
-		lines[maxPromptHeaderLines-1] += " …"
-	}
-	for i := range lines {
-		if i == 0 {
-			lines[i] = marker + lines[i]
-			continue
-		}
-		lines[i] = strings.Repeat(" ", len(marker)) + lines[i]
-	}
-	return lines
+	return taskCard("TASK", "⌃s check · :hint · :answer · :task fold", m.current.Prompt, w, m.taskCollapsed, maxPromptHeaderLines)
 }
 
 // wrapWords greedily wraps s into lines of at most width characters.

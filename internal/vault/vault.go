@@ -28,8 +28,9 @@ import (
 // body. Path/RelPath locate it on disk and are not serialized into the file.
 type Note struct {
 	// Location (not part of the file contents).
-	Path    string `yaml:"-"` // absolute path on disk; empty for an in-memory note
-	RelPath string `yaml:"-"` // path relative to the vault root, e.g. "Math/Derivatives.md"
+	Path     string    `yaml:"-"` // absolute path on disk; empty for an in-memory note
+	RelPath  string    `yaml:"-"` // path relative to the vault root, e.g. "Math/Derivatives.md"
+	Modified time.Time `yaml:"-"` // file mtime, set by List (zero for in-memory notes)
 
 	// Frontmatter.
 	ID      string         `yaml:"id,omitempty"`
@@ -234,6 +235,9 @@ func (v *Vault) List() ([]Note, error) {
 			return err
 		}
 		n.Path = path
+		if info, err := d.Info(); err == nil {
+			n.Modified = info.ModTime()
+		}
 		notes = append(notes, n)
 		return nil
 	})

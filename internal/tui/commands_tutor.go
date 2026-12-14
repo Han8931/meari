@@ -38,6 +38,12 @@ func init() {
 			run: func(m Model, _ string, _ []string) (tea.Model, tea.Cmd) { return m.cmdHint() }},
 		{name: "answer", group: "Study", desc: "reveal a model solution",
 			run: func(m Model, _ string, _ []string) (tea.Model, tea.Cmd) { return m.cmdAnswer() }},
+		{name: "task", group: "Study", desc: "fold/unfold the task card above the editor",
+			run: func(m Model, _ string, _ []string) (tea.Model, tea.Cmd) {
+				m.taskCollapsed = !m.taskCollapsed
+				m.layout()
+				return m, nil
+			}},
 		{name: "capture", args: "[all]", group: "Study",
 			desc: "save the lesson Q&A to your own note (My Notes/<Lesson>.md)",
 			run:  func(m Model, a string, _ []string) (tea.Model, tea.Cmd) { return m.cmdCapture(a) }},

@@ -134,6 +134,9 @@ func (a *App) ensure(s SwitchTarget) tea.Cmd {
 		}
 		a.tutor = newModel(a.deps)
 		a.tutor.inApp = true
+		if a.tutor.phase == phaseSetup {
+			a.tutor.dash = a.tutor.dashboardEntries() // now with the in-app rows
+		}
 		a.hasTutor = true
 		cmd := route(SwitchToTutor, a.tutor.Init())
 		if a.width > 0 {
@@ -221,7 +224,17 @@ func (a App) deliver(s SwitchTarget, msg tea.Msg) (tea.Model, tea.Cmd) {
 		target := a.exitOf(s)
 		a.clearExit(s)
 		if target == SwitchToVault || target == SwitchToTutor {
-			return a.switchTo(target)
+			note := ""
+			if s == SwitchToTutor {
+				note, a.tutor.openNote = a.tutor.openNote, ""
+			}
+			tm, cmd := a.switchTo(target)
+			if note != "" { // the dashboard picked a recent note
+				na := tm.(App)
+				na.vault.setFocus(paneEditor)
+				return na, tea.Batch(cmd, route(SwitchToVault, vOpenCmd(na.svc, note)))
+			}
+			return tm, cmd
 		}
 		a.persist()
 		return a, tea.Quit

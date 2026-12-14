@@ -298,3 +298,37 @@ func separatorCells(n int) int {
 	}
 	return n - 1
 }
+
+// taskCard renders a pinned prompt (a coding challenge, an essay question)
+// as a card above the editor: an accent bar, a label with its key hints, the
+// wrapped text, and a closing rule. Collapsed, it is a single line showing
+// the start of the text. The card never exceeds maxLines rows.
+func taskCard(label, hints, text string, w int, collapsed bool, maxLines int) []string {
+	text = strings.Join(strings.Fields(text), " ")
+	if text == "" || w < 12 {
+		return nil
+	}
+	bar := taskBarStyle.Render("▌") + " "
+	inner := w - 2
+	head := taskLabelStyle.Render(label)
+	if collapsed {
+		rest := inner - lipgloss.Width(label) - 2
+		line := bar + head + "  " + hintStyle.Render(truncate(text, max(4, rest)))
+		return []string{line}
+	}
+	if hints != "" {
+		if room := inner - lipgloss.Width(label) - 2; lipgloss.Width(hints) <= room {
+			head += "  " + hintStyle.Render(hints)
+		}
+	}
+	out := []string{bar + head}
+	body := wrapWords(text, max(8, inner))
+	if limit := maxLines - 2; len(body) > limit {
+		body = body[:max(1, limit)]
+		body[len(body)-1] = truncate(body[len(body)-1], max(4, inner-2)) + " …"
+	}
+	for _, ln := range body {
+		out = append(out, bar+taskTextStyle.Render(ln))
+	}
+	return append(out, paneSeparator.Render(strings.Repeat("─", w)))
+}
