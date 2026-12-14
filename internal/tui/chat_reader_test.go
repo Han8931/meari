@@ -279,3 +279,46 @@ func TestResolveTopicLink(t *testing.T) {
 		t.Fatal("blank target should not resolve")
 	}
 }
+
+// { and } move the CURSOR to the blank line between paragraphs, like Vim, and
+// scroll only when the cursor would leave the view — never pinning it to the
+// top edge.
+func TestReaderParagraphMotionMovesCursor(t *testing.T) {
+	c := newLessonPane()
+	c.focused = true
+	c.setSize(40, 8)
+	c.setLesson("one\n\ntwo\n\nthree\n\nfour\n\nfive\n\nsix\n\nseven")
+	blank := func(i int) bool { return strings.TrimSpace(c.lineText(i)) == "" }
+
+	c, _ = c.Update(rkey("}"))
+	if c.curLine == 0 || !blank(c.curLine) {
+		t.Fatalf("} should land on the first blank line, got line %d %q", c.curLine, c.lineText(c.curLine))
+	}
+	if c.vp.YOffset != 0 {
+		t.Fatalf("a visible target must not scroll the view (offset %d)", c.vp.YOffset)
+	}
+	first := c.curLine
+
+	c, _ = c.Update(rkey("}"))
+	if c.curLine <= first || !blank(c.curLine) {
+		t.Fatalf("second } should reach the next gap, got %d", c.curLine)
+	}
+
+	// Far down: the view follows, but the cursor stays inside it (not pinned to row 0).
+	c, _ = c.Update(rkey("9"))
+	c, _ = c.Update(rkey("}"))
+	if c.curLine != len(c.contentLines)-1 {
+		t.Fatalf("9} past the end should stop on the last line, got %d of %d", c.curLine, len(c.contentLines))
+	}
+	if c.curLine < c.vp.YOffset || c.curLine >= c.vp.YOffset+c.vp.Height {
+		t.Fatalf("cursor %d must stay visible in view [%d,%d)", c.curLine, c.vp.YOffset, c.vp.YOffset+c.vp.Height)
+	}
+
+	c, _ = c.Update(rkey("{"))
+	if !blank(c.curLine) || c.curLine >= len(c.contentLines)-1 {
+		t.Fatalf("{ should go back to the previous gap, got %d", c.curLine)
+	}
+	if c.curLine == c.vp.YOffset && c.vp.YOffset > 0 {
+		t.Fatal("{ to a visible line must not scroll it to the top edge")
+	}
+}

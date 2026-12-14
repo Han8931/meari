@@ -159,11 +159,13 @@ func (c *chatModel) readerKey(msg tea.KeyMsg) {
 	case "home":
 		c.gotoDocTop()
 	case "{":
-		c.paragraphJump(-1)
-		c.curLine, c.curCol = c.vp.YOffset, 0
+		for i := 0; i < n; i++ {
+			c.cursorParagraph(-1)
+		}
 	case "}":
-		c.paragraphJump(1)
-		c.curLine, c.curCol = c.vp.YOffset, 0
+		for i := 0; i < n; i++ {
+			c.cursorParagraph(1)
+		}
 	case "v":
 		if c.docVisual {
 			c.docVisual = false
@@ -220,6 +222,33 @@ func (c *chatModel) afterMotion() {
 		c.updateDocSelectionHead()
 	}
 	c.scrollToCursor()
+}
+
+// cursorParagraph is Vim's { and }: the CURSOR moves to the previous/next
+// blank line between paragraphs (or the first/last line), and the view
+// scrolls only as far as needed to keep it visible (afterMotion) — the
+// cursor stays where your eyes are instead of being pinned to the top edge.
+func (c *chatModel) cursorParagraph(dir int) {
+	n := len(c.contentLines)
+	if n == 0 {
+		return
+	}
+	blank := func(i int) bool { return strings.TrimSpace(ansi.Strip(c.contentLines[i])) == "" }
+	i := c.curLine
+	if dir > 0 {
+		for i++; i < n && blank(i); i++ { // leave the gap we're in
+		}
+		for ; i < n && !blank(i); i++ { // cross the paragraph
+		}
+		i = min(i, n-1)
+	} else {
+		for i--; i >= 0 && blank(i); i-- {
+		}
+		for ; i >= 0 && !blank(i); i-- {
+		}
+		i = max(i, 0)
+	}
+	c.curLine, c.curCol = i, 0
 }
 
 // readerFind moves the cursor to the n-th f/F/t/T target on the current line;
