@@ -137,3 +137,65 @@ def write_course(folder, course_id, title, level, intro, modules, subject):
         f.write("\n".join(lines))
     print(f"\n{sum(len(t) for _, t in modules)} topics, {bad} with problems → {path}")
     return bad
+
+
+# ---------------------------------------------------------------- upgrades
+DEEPER = "## Going deeper"  # everything from this heading on is regenerated
+
+
+def _fname(title):
+    return re.sub(r'[\\/:*?"<>|]', "-", title) + ".md"
+
+
+def upgrade_course(folder, subject, extras, practice, quiz, before=None):
+    """Upgrade an existing course in place (it is safe to re-run).
+
+    extras:   {lesson file stem: markdown starting with '## Going deeper'},
+              which replaces any earlier such section in that lesson.
+    practice: {module index: [topics]}, quiz: {module index: topic}. These are
+              written as notes after check_topic and linked at the end of
+              their module, or just before the link titled before[module].
+    """
+    course = os.path.join(COURSE_DIR, folder)
+    bad = 0
+    for stem, extra in extras.items():
+        path = os.path.join(course, stem + ".md")
+        text = open(path).read()
+        text = text.split("<!-- going-deeper")[0].split("\n" + DEEPER)[0].rstrip("\n")
+        with open(path, "w") as f:
+            f.write(text + "\n\n" + textwrap.dedent(extra).strip("\n") + "\n")
+    added = {}
+    for m in sorted(set(practice) | set(quiz)):
+        topics = practice.get(m, []) + ([quiz[m]] if m in quiz else [])
+        added[m] = [t["title"] for t in topics]
+        for t in topics:
+            probs = check_topic(t)
+            if probs:
+                bad += 1
+                print(f"✗ {t['title']}\n   " + "\n   ".join(p.replace("\n", "\n   ") for p in probs))
+            else:
+                print(f"✓ {t['title']}  ({t['study']['kind']})")
+            with open(os.path.join(course, _fname(t["title"])), "w") as f:
+                f.write(note_text(t, subject))
+
+    before = before or {}
+    new_titles = {t for ts in added.values() for t in ts}
+    lines = open(os.path.join(course, "course.md")).read().split("\n")
+    lines = [l for l in lines if not (l.startswith("- [[") and l[4:-2] in new_titles)]
+    out, module, done = [], -1, set()
+    for i, l in enumerate(lines):
+        if l.startswith("## ") and l != "## Quick Summary":
+            module += 1
+        is_link = l.startswith("- [[")
+        if is_link and module in added and module not in done and before.get(module) == l[4:-2]:
+            out += [f"- [[{t}]]" for t in added[module]]
+            done.add(module)
+        out.append(l)
+        nxt = lines[i + 1] if i + 1 < len(lines) else ""
+        if is_link and not nxt.startswith("- [[") and module in added and module not in done:
+            out += [f"- [[{t}]]" for t in added[module]]
+            done.add(module)
+    with open(os.path.join(course, "course.md"), "w") as f:
+        f.write("\n".join(out))
+    print(f"\n{len(extras)} lessons deepened, {len(new_titles)} topics added, {bad} with problems → {course}")
+    return bad

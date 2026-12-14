@@ -52,3 +52,35 @@ Tax wedge = Pb - Ps; traded quantity falls from Q* to Qt.
 This is why a cigarette tax falls heavily on addicted smokers (inelastic demand), and why economists argue that **payroll taxes** nominally "split" between employer and worker are largely borne by workers, whose labor supply is relatively inelastic. It's also why a **tariff** on imports — economically a tax on the import transaction — is paid substantially by domestic buyers, not by foreign exporters, contrary to common political claims in the news.
 
 A final quantitative point worth remembering: deadweight loss rises roughly with the **square** of the tax rate. Doubling a tax roughly quadruples its inefficiency. That nonlinearity is the analytical backbone behind the standard advice to tax many things lightly and inelastic things preferentially, rather than levying one crushing tax — a principle that surfaces whenever new revenue measures are debated.
+
+## Going deeper
+
+### Analogy: a toll booth on a bridge
+
+A toll splits the price drivers pay from what the bridge owner receives. Some
+drivers stop crossing at all. Those lost crossings are the **deadweight loss**:
+value that neither drivers, owner nor the government collects.
+
+### Worked example: a \$10 tax
+
+Demand **P = 100 − Q** and supply **P = 20 + Q** (equilibrium Q = 40 at \$60). A
+\$10 per-unit tax drives a wedge between the two prices:
+
+```text
+100 − Q = 20 + Q + 10   →   Q = 35
+buyers pay 65,  sellers keep 55,  tax revenue = 10 × 35 = 350
+deadweight loss = ½ × 10 × (40 − 35) = 25
+```
+
+The buyers' price rose \$5 and the sellers' price fell \$5. The burden is shared
+equally **because the two curves are equally steep**. Make demand steeper (more
+inelastic) and buyers bear more.
+
+### Worked example: a price ceiling at \$50
+
+Sellers supply 30, buyers want 50, so there is a **shortage of 20**. Only 30
+units trade, so the deadweight loss is ½ × (70 − 50) × (40 − 30) = **100**.
+(70 is what buyers would pay for the 30th unit; 50 is what it costs.)
+
+The DWL from a tax rises with the **square** of the tax: doubling the tax to \$20
+gives Q = 30 and DWL = ½ × 20 × 10 = 100, four times as much.

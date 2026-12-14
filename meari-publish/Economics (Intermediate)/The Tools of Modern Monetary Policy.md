@@ -33,3 +33,37 @@ Conventional rate-cutting runs into a wall at the **zero lower bound** — once 
 But none of these instruments works without two foundations that rarely make the headline yet determine everything. The first is **inflation targeting**: most major central banks publicly commit to a specific number — almost universally **2% inflation**. A clear, public target gives the bank a yardstick and, more importantly, **anchors expectations**: if everyone believes the bank will return inflation to 2%, they price and bargain accordingly, which helps make it true (recall the central role of expectations in [[The Phillips Curve and Inflation Expectations]]). The second is **central-bank independence**: insulating monetary policymakers from day-to-day political control. Elected governments face a chronic temptation to juice the economy before elections or to inflate away their debts. A bank that can be overruled by politicians cannot credibly promise 2%, so its target — and all its other tools — lose their bite. Independence is what makes the commitment believable.
 
 Put it together and you can **read a central-bank meeting like an analyst**. The rate decision is only the surface. The real information is in the *statement* and *press conference*: the bank's read on whether inflation risks are rising or falling, the signaled future path (the famous "dot plot" of projected rates), the pace of QT, and the precise wording of forward guidance. Markets often move more on a shift in tone — "data-dependent" replacing "patient," or a hint that the hiking cycle is ending — than on the rate change itself. When you understand that the central bank is simultaneously setting a price (the rate), managing a balance sheet (QE/QT), and steering expectations (guidance and the target), all underwritten by hard-won independence, the dense prose of a policy statement turns into a coherent and readable strategy.
+
+## Going deeper
+
+### Analogy: a floor and a ceiling
+
+In a **floor system** the central bank pays interest on banks' reserves. No
+bank will lend overnight for less than it can earn risk-free at the central
+bank, so that rate acts as a floor for market rates. Moving the floor moves
+every rate built on it.
+
+### A rule of thumb: the Taylor rule
+
+```text
+policy rate = r* + inflation + 0.5 × (inflation − target) + 0.5 × output gap
+```
+
+Take r* = 1%, inflation 4%, a 2% target and an output gap of −1%:
+
+```text
+1 + 4 + 0.5 × 2 + 0.5 × (−1) = 5.5%
+```
+
+If the actual policy rate is 4.5%, the rule says policy is **loose** by
+1 point. Central banks don't follow it mechanically, but analysts use it to
+judge whether policy is tight or loose.
+
+### The tool kit at a glance
+
+| Tool | What it moves |
+|---|---|
+| Policy rate / interest on reserves | Short-term rates |
+| Forward guidance | Expected future short rates, and so longer rates |
+| QE (buying bonds) | Long-term yields ↓, asset prices ↑ |
+| QT (shrinking holdings) | The reverse, slowly |

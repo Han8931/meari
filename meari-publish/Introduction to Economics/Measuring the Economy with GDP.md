@@ -25,3 +25,43 @@ For all its usefulness, GDP is a deliberately narrow measure and **misses a grea
 - **Misses:** unpaid household and volunteer work, the underground economy, environmental harm, leisure, income inequality, and overall well-being
 
 Finally, GDP does not climb in a smooth, straight line. Economies move through the **business cycle**, recurring swings of **expansion**, when output and employment rise, and **recession**, when they fall. A common rule of thumb defines a recession as two consecutive quarters of falling real GDP, though official bodies weigh several indicators. These ups and downs play out around a long-run upward growth **trend**: even an economy that doubles in size over a few decades will experience booms and busts along the way. Tracking real GDP over time lets economists and policymakers see where in that cycle an economy currently sits and respond accordingly.
+
+## Going deeper
+
+### Analogy: a shop's till receipt
+
+GDP is the country's till receipt for one period: everything **final** sold,
+added up once. Flour sold to a bakery doesn't count separately, because it is
+already inside the price of the bread.
+
+### Worked example: the expenditure approach
+
+| Component | \$ billion |
+|---|---|
+| Consumption C | 700 |
+| Investment I | 200 |
+| Government G | 250 |
+| Exports X | 150 |
+| Imports M | 200 |
+
+GDP = 700 + 200 + 250 + (150 − 200) = **1,100**.
+
+Imports are subtracted because they were already counted inside C, I and G,
+but they weren't produced at home.
+
+### Nominal vs real growth
+
+Nominal GDP grows 6% while prices rise 4%. Real growth is:
+
+```text
+(1.06 / 1.04) − 1 = 1.92%   (approximately 6% − 4% = 2%)
+```
+
+Headlines nearly always quote **real** growth, because nominal growth can come
+purely from prices.
+
+### Per person
+
+GDP of 1,100 billion and 50 million people gives GDP per capita = **\$22,000**.
+If GDP grows 2% but population grows 1%, the average person is only about 1%
+better off.

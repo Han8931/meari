@@ -34,3 +34,32 @@ Because the *combined* profit of an oligopoly is largest when the firms behave l
 Yet collusion is chronically **unstable**. Each member can earn more by secretly **cheating** — undercutting the agreed price to grab market share while everyone else holds high. That is the structure of a **prisoner's dilemma**: collectively the firms want to cooperate, but individually each is tempted to defect, and cartels frequently fracture (OPEC members regularly overshoot their quotas).
 
 To gauge how concentrated a market is, regulators use measures like the **concentration ratio** (the share held by the top four firms) and the **Herfindahl-Hirschman Index (HHI)**, the sum of squared market shares. A market jumping from an HHI of 1,500 to 2,500 after a proposed merger, for instance, will draw close scrutiny. This is the analytical machinery behind **antitrust** — the blocked airline and tech mergers, price-fixing prosecutions, and recent investigations into algorithmic **price coordination** that fill business headlines. When you see those stories, you're watching the tension between concentration and competition that these two models exist to explain.
+
+## Going deeper
+
+### Analogy: a few petrol stations at a crossroads
+
+With four stations facing each other, any price cut is copied within the hour.
+Each owner must guess the others' reactions. That interdependence is the
+heart of **oligopoly**.
+
+### Measuring concentration
+
+```text
+HHI = Σ (market share in %)²       (0 to 10,000)
+CR4 = combined share of the four largest firms
+```
+
+Shares of 40, 30, 20 and 10: HHI = 1,600 + 900 + 400 + 100 = **3,000**. If the two
+smallest merge (to 30%), HHI = 1,600 + 900 + 900 = **3,400**, a rise of 400.
+The rise always equals 2 × 20 × 10.
+
+Recent US merger guidelines treat markets above about **1,800** as highly
+concentrated, and an increase of more than **100** there as a red flag. The
+exact thresholds vary by country and have changed over time.
+
+### Why cartels are unstable
+
+Each OPEC member gains by quietly pumping a little more than its quota. If
+everyone does it, the price collapses. Collusion is a prisoner's dilemma,
+covered in the next lesson.

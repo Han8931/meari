@@ -22,3 +22,35 @@ A second major source of failure is the **public good**. Public goods have two s
 This leads straight to the **free-rider problem**. If I can enjoy the fireworks display, the clean air, or the national defense without paying, why would I voluntarily chip in? When everyone reasons this way, too little money is collected and the good is undersupplied or never provided at all. That is why private markets rarely build their own armies or fund basic research, and why governments often step in to provide public goods directly, funded through taxes.
 
 Fortunately, market failures can often be eased with the right policy, each aimed at making private incentives match the true social value. **Taxes** on harmful activities (a tax on each ton of carbon emitted) force polluters to feel the cost they impose, nudging output down toward the efficient level. **Subsidies** for beneficial activities (cheap vaccines, education grants) encourage more of what we want. **Regulation** can simply set limits, such as emissions standards or mandatory schooling. And clearly defined **property rights** can let affected parties bargain a solution themselves, as when a fishing community granted ownership of a lake has every reason to protect it from overuse. None of these fixes is free or perfect, so the art of policy is choosing the remedy whose benefits most outweigh its costs.
+
+## Going deeper
+
+### Analogy: a noisy neighbour's party
+
+The party is fun for the guests and costly for you, the sleepless neighbour.
+The host only weighs the guests' fun against their own costs, so the party
+runs **too long**. Your lost sleep is an **external cost**.
+
+### Worked example: the right size of a tax
+
+Demand is **P = 100 − Q**. Producers' private marginal cost is **\$20**. Each
+unit also causes **\$20** of pollution damage, so the social marginal cost is
+**\$40**.
+
+* **Market outcome:** 100 − Q = 20 → **Q = 80**.
+* **Social optimum:** 100 − Q = 40 → **Q = 60**.
+* **Deadweight loss** of the 20 extra units: ½ × 20 × 20 = **\$200**.
+
+A **Pigouvian tax** of \$20 per unit (equal to the external damage) raises the
+private cost to \$40, and the market produces exactly 60 by itself.
+
+### Public goods and free riders
+
+| | Rival (my use reduces yours) | Non-rival |
+|---|---|---|
+| **Excludable** | Private goods (a sandwich) | Club goods (streaming services) |
+| **Non-excludable** | Common resources (fish in the sea) | **Public goods** (national defence, street lights) |
+
+Nobody can be stopped from enjoying a public good, so each person hopes
+others will pay for it, and markets provide too little. That is the
+**free-rider problem**.

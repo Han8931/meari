@@ -27,3 +27,41 @@ What makes a good elastic or inelastic? The key **determinants** are:
 Elasticity has a powerful practical payoff through its link to **total revenue** (price times quantity). When demand is *elastic*, cutting the price actually *raises* revenue, because the jump in quantity sold more than offsets the lower price per unit. When demand is *inelastic*, the opposite holds: raising the price raises revenue, since buyers stick around despite paying more. This is exactly why a struggling theatre might slash ticket prices to fill seats, while a toll authority can hike fares without losing many drivers.
 
 Two related measures round out the picture. **Income elasticity of demand** captures how quantity responds to changes in income; it's positive for *normal goods* and negative for *inferior goods*, distinguishing the two cleanly. **Cross-price elasticity** measures how the demand for one good responds to the price of another, positive for *substitutes* (butter and margarine) and negative for *complements* (printers and ink). Finally, **price elasticity of supply** measures how responsive producers are to price, and it hinges mainly on time and spare capacity: factories with idle machines can ramp up quickly (elastic supply), while farmland or beachfront property is fixed in the short run (inelastic supply). Together these measures let us go beyond the direction of change at [[Market Equilibrium]] and quantify its magnitude.
+
+## Going deeper
+
+### Analogy: how stretchy a rubber band is
+
+Pull on demand with a price change. If quantity stretches a lot, demand is
+**elastic**. If it barely moves, demand is **inelastic**. Insulin is barely
+stretchy at all; one brand of cola among many is very stretchy.
+
+### The midpoint formula
+
+Using averages makes the answer the same whether the price goes up or down:
+
+```text
+%ΔQ = (Q2 − Q1) / ((Q1 + Q2)/2)
+%ΔP = (P2 − P1) / ((P1 + P2)/2)
+elasticity = %ΔQ / %ΔP
+```
+
+**Worked example.** The price rises from \$10 to \$12 and quantity falls from 100
+to 80.
+
+* %ΔQ = −20 / 90 = −22.2%
+* %ΔP = 2 / 11 = 18.2%
+* elasticity ≈ **−1.22**. Its size is above 1, so demand is **elastic**.
+
+### The total revenue test
+
+Revenue was 10 × 100 = \$1,000 and became 12 × 80 = **\$960**. For elastic
+demand, a price rise **lowers** revenue. For inelastic demand (size below 1),
+a price rise **raises** revenue. That is why governments tax tobacco and fuel:
+demand is inelastic, so the tax raises a lot of money.
+
+| \|elasticity\| | Name | Price ↑ → revenue |
+|---|---|---|
+| > 1 | elastic | falls |
+| = 1 | unit elastic | unchanged |
+| < 1 | inelastic | rises |

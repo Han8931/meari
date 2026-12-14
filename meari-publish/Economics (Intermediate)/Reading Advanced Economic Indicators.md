@@ -34,3 +34,36 @@ Here are the workhorse releases you will meet in the news and what each one tell
 Numbers like consumer confidence and PMI are **soft data** (surveys and opinion), while housing starts, payrolls, and production are **hard data** (actual activity). Soft data turns first but is noisier; hard data is reliable but late. Good analysts watch for divergence: when soft data sours but hard data holds, the question is whether sentiment is the leading edge of a real slowdown or just a mood that will pass.
 
 The real skill is **triangulation**—building a mosaic rather than reacting to any one release. Suppose in a given month the PMI dips below 50, weekly jobless claims drift upward, building permits fall, and the yield curve is inverted. That is a *coherent* leading-indicator cluster all pointing the same way, and it is when serious recession forecasts get made. Contrast that with one ugly PMI print contradicted by falling jobless claims, a steep (normal) yield curve, and rising permits—probably noise, not a turn. Analysts also discount for **revisions** (early data, especially payrolls and GDP, is routinely revised), and they pair inflation indicators with **inflation expectations**, since the labor-market and price dynamics behind these numbers are exactly what [[The Phillips Curve and Inflation Expectations]] formalizes. And because markets are forward-looking, asset-price moves—credit spreads, the stock market, the very risk premia discussed in [[Financial Markets, Risk, and Bubbles]]—are themselves indicators of where the crowd thinks the data is heading. The payoff of this whole framework is the ability to read a week of economic releases not as a jumble of numbers but as a story unfolding in roughly the right order: surveys first, then activity, then the slow-moving confirmations.
+
+## Going deeper
+
+### Analogy: a doctor reading many tests
+
+No single number gives a diagnosis. A doctor combines temperature, blood tests
+and symptoms, weighting each by how reliable and timely it is. That is
+**triangulation**.
+
+### How a PMI is calculated
+
+Purchasing managers answer "better, same or worse than last month?"
+
+```text
+PMI = % better + 0.5 × % same
+```
+
+With 30% better, 50% the same and 20% worse: 30 + 25 = **55**, an expansion
+(above 50). It measures how **widespread** improvement is, not how big it is.
+
+### Three ways to quote the same index
+
+For an index of 100.0 a year ago, 102.0 three months ago and 103.0 now:
+
+* year-over-year: 103 / 100 − 1 = **3.0%**
+* 3-month change: 103 / 102 − 1 ≈ 0.98%
+* 3-month annualized: 1.0098⁴ − 1 ≈ **4.0%**, which shows recent momentum
+
+### Revisions
+
+A first jobs estimate of +150k can be revised to +90k. Treat first prints as
+provisional, and watch the **trend** of revisions: repeated downward
+revisions often signal a turning point.

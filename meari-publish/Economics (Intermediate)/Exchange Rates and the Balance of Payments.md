@@ -41,3 +41,35 @@ The **balance of payments (BOP)** is the accounting that underlies all of this�
 The identity is mechanical: if the U.S. runs a current-account deficit of $800 billion, the world must be sending $800 billion of capital back in to finance it. This is the deep reason "trade deficit" and "foreign investment" headlines are two sides of one coin.
 
 The danger arrives when these flows reverse, and this is the anatomy of a **currency crisis**. A country running a current-account deficit financed by short-term foreign capital is fine until confidence cracks. Suppose investors decide a pegged currency is overvalued—because inflation has eroded competitiveness, or a political shock raises risk. They sell the currency en masse. To defend the peg, the central bank buys its own currency using reserves, but reserves are finite. Speculators, knowing this, attack: they short the currency, betting the bank will run dry. Eventually the bank either exhausts reserves or gives up and lets the currency **devalue** sharply. Classic episodes include Britain's 1992 exit from the ERM (when speculation forced the pound out), Mexico's 1994 "Tequila crisis," and the Asian financial crisis of 1997-98, when Thailand, Indonesia, and South Korea saw currencies collapse as foreign capital fled. The pattern—overvalued peg, current-account deficit, hot capital, sudden reversal—is the template behind most "emerging-market crisis" coverage, and a reminder that the BOP and the trilemma are not abstractions but the gears that grind in a real devaluation.
+
+## Going deeper
+
+### Analogy: the price of a currency is just a price
+
+A currency's exchange rate is the price of that currency, set by supply and
+demand like any other. Foreigners wanting Korean chips or bonds demand won.
+Koreans buying US stocks supply won.
+
+### Purchasing power parity (PPP)
+
+If a burger costs \$5.50 in the US and ₩5,500 in Korea, the PPP rate is
+**1,000 ₩/\$**. With the market rate at 1,350, the won looks **undervalued** by
+1000 / 1350 − 1 ≈ **−26%**. PPP is a long-run anchor, and currencies stay away
+from it for years.
+
+### Interest parity: why the forward rate differs
+
+```text
+forward = spot × (1 + i_KRW) / (1 + i_USD)
+```
+
+Spot 1,350, Korean rate 3% and US rate 4.5% give a one-year forward of
+≈ **1,330.6**. The higher-yielding currency trades at a forward discount, so
+there's no free lunch from simply holding the higher-yielding currency
+without a hedge.
+
+### The BOP identity
+
+Current account + capital account + financial account (+ errors) = 0. A country
+running a current-account **deficit** must have an equal net financial
+**inflow**: someone abroad is lending to it or buying its assets.

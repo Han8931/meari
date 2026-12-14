@@ -29,3 +29,40 @@ The figure that actually determines whether your life is getting better is the g
 - If pay rose only **2%** against the same 3.1% inflation, you are roughly **1.1% poorer** despite a bigger paycheck — the "**cost-of-living squeeze**" headlines describe.
 
 When the next report lands, run a quick mental checklist: Is it headline or core? Is the rate faster or slower than economists *expected* (markets care about surprises)? And how does it stack up against wage growth? These same numbers drive the central bank's rate decisions and feed directly into the broader story of [[Inflation and Unemployment]] — high inflation pushes policymakers to raise rates, which they hope will cool prices without throwing people out of work.
+
+## Going deeper
+
+### Analogy: a car's speed vs its position
+
+The **price level** is where the car is, and **inflation** is its speed.
+"Inflation fell from 5% to 3%" means the car slowed down. It is still moving
+forward, so prices are still rising, just more slowly.
+
+### Monthly vs yearly numbers
+
+A headline "prices rose 0.3% last month" annualizes to:
+
+```text
+(1.003)^12 − 1 ≈ 3.66% a year
+```
+
+A month of 0.5% is about **6.2%** annualized, which is alarming for a central
+bank aiming at 2%.
+
+### Worked example: disinflation is not deflation
+
+| Year | Price index | Inflation |
+|---|---|---|
+| 1 | 100 | – |
+| 2 | 105 | 5.0% |
+| 3 | 108 | 2.9% |
+| 4 | 107 | **−0.9% (deflation)** |
+
+Years 2 to 3 show **disinflation**: prices are still rising, but more slowly.
+Only year 4 shows **deflation**.
+
+### Real wages
+
+Wages +4% with inflation 3.1% gives a real wage change of
+1.04 / 1.031 − 1 ≈ **+0.87%**. With wages +2% and inflation 3.1%, it is
+≈ **−1.07%**: a pay cut in disguise, which is the "cost-of-living squeeze".

@@ -50,3 +50,39 @@ For a **normal good**, both effects reduce coffee consumption; for an **inferior
 | Income effect | For normal goods, buy less because purchasing power fell. | Inflation makes households feel poorer, so discretionary spending weakens. |
 
 This decomposition is exactly what's happening when news reports describe shoppers "trading down" to store brands during inflation: the substitution effect dominates as relative prices shift. See [[Consumer and Producer Surplus]] for how these individual choices aggregate into measures of market welfare, and [[Behavioral Economics and Market Anomalies]] for cases where real consumers deviate from this tidy optimization.
+
+## Going deeper
+
+### Analogy: splitting a gift card
+
+You have a \$100 card for coffee and books. The best split is reached when the
+**last dollar** spent on coffee brings as much happiness as the last dollar
+spent on books. If books gave more per dollar, you'd move a dollar from coffee
+to books, until the two are equal.
+
+### Worked example: a Cobb-Douglas consumer
+
+Utility **U = x^0.5 · y^0.5**, income \$100, price of x \$2, price of y \$5.
+For this utility function the consumer spends a fixed share of income on each
+good (here half each):
+
+```text
+x* = 0.5 × 100 / 2 = 25        y* = 0.5 × 100 / 5 = 10
+```
+
+Check the **equal marginal utility per dollar** condition:
+
+```text
+MUx / Px = 0.5 × √(y/x) / 2 = 0.5 × √0.4 / 2 ≈ 0.158
+MUy / Py = 0.5 × √(x/y) / 5 = 0.5 × √2.5 / 5 ≈ 0.158   ✓
+```
+
+At this point the indifference curve is **tangent** to the budget line:
+MRS = Px / Py = 0.4.
+
+### Income and substitution effects
+
+If the price of x doubles to \$4, then x* = 12.5. Part of that fall is the
+**substitution effect** (x is now relatively dearer than y). Part is the
+**income effect** (the same \$100 buys less overall). For an inferior good the
+income effect pushes the other way.

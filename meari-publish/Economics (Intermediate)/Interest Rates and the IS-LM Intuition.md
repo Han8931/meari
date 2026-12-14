@@ -40,3 +40,33 @@ A **rate hike** runs the film backward: dearer credit cools investment and big-t
 Critically, IS-LM is the engine sitting *behind* the demand side of the bigger picture. When rates fall and interest-sensitive spending rises, that *is* a rightward shift in **aggregate demand** — so the rate channel feeds directly into the [[Aggregate Demand and Aggregate Supply]] model you have already seen. IS-LM zooms in on *how* monetary policy moves AD; AD-AS shows what that does to prices and output. The actual instruments a central bank uses to set and transmit rates — the policy rate, reserves, open-market operations — are the subject of [[The Tools of Modern Monetary Policy]].
 
 A few honest caveats keep you from over-reading the model. IS-LM **holds the price level fixed**, so it is best for the short run; over longer horizons you need AD-AS and the supply side. It assumes the central bank can reliably steer rates, which gets harder near the **zero lower bound** when rates are already near zero. And it abstracts from expectations and global capital flows that, in reality, also move rates. Still, for everyday **news literacy** it is hard to beat: when you read that a rate decision is expected to "boost investment," "cool the housing market," or "support growth," you are reading IS-LM intuition. The single most useful habit is to follow the chain — *rate move → cost of borrowing → interest-sensitive spending → output → aggregate demand* — and you will understand most of what a rate headline is really claiming.
+
+## Going deeper
+
+### Analogy: two dials that must agree
+
+The **IS** dial says "at this interest rate, spending supports this much
+output". The **LM** dial says "at this output, money demand requires this
+interest rate". The economy settles where both dials point to the same spot.
+
+### Worked example
+
+IS: **Y = 1000 − 50r** (higher rates mean less investment). LM: **r = −2 + 0.005Y**
+(more output means more money demand and a higher rate).
+
+```text
+Y = 1000 − 50(−2 + 0.005Y)  →  1.25Y = 1100  →  Y = 880,  r = 2.4%
+```
+
+### Fiscal expansion and crowding out
+
+The government spends more and IS shifts to **Y = 1100 − 50r**:
+
+```text
+1.25Y = 1200  →  Y = 960,  r = 2.8%
+```
+
+IS shifted right by 100, but output rose only **80**. The higher rate (2.4% →
+2.8%) **crowded out** some private investment. If the central bank holds the
+rate fixed instead, by expanding money and shifting LM, output rises the full
+100. That is why fiscal and monetary policy work best together.

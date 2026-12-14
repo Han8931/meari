@@ -31,3 +31,37 @@ A **supply shock** moves the SRAS curve, and here the two variables move in *opp
 That opposite-direction movement is exactly why **stagflation** — stagnation plus inflation — baffled economists who only had demand-side models. A pure demand framework predicts that high inflation and high unemployment shouldn't coexist; AD-AS shows precisely how a leftward SRAS shift produces both at once. (The same puzzle reshaped how we think about [[The Phillips Curve and Inflation Expectations]].)
 
 For **news literacy**, the model gives you one decisive question whenever inflation flares: *is this demand-pull or cost-push?* If prices are rising because demand is running hot above potential, a central bank can cool things by tightening — painful, but the inflation and the overheating are the same problem. But if prices are rising because of a *supply* constraint, the policymaker faces a genuine dilemma: tightening to fight inflation pushes a contracting economy even further down, while easing to support output pours fuel on prices. When you read "the central bank is in a bind" or "policymakers face an unwelcome trade-off," that is almost always an AD-AS story about a supply shock — and recognizing which curve moved tells you what to expect next.
+
+## Going deeper
+
+### Analogy: a whole-economy market
+
+AD-AS is supply and demand for **everything at once**. The "price" is the
+overall price level and the "quantity" is real GDP. The same rule applies:
+find what shifted.
+
+### Worked example: an oil shock
+
+AD: **Y = 1200 − 20P**. Short-run AS: **Y = 400 + 20P**. Potential output (LRAS)
+is **800**.
+
+```text
+before:  1200 − 20P = 400 + 20P  →  P = 20,   Y = 800   (at potential)
+oil shock, SRAS: Y = 300 + 20P   →  P = 22.5, Y = 750
+output gap = 750 / 800 − 1 = −6.25%
+```
+
+Prices **up** and output **down** at the same time is stagflation, a supply
+shock.
+
+### Diagnosing a shock from two numbers
+
+| Prices | Output | Likely cause |
+|---|---|---|
+| ↑ | ↑ | demand shock ↑ |
+| ↓ | ↓ | demand shock ↓ |
+| ↑ | ↓ | supply shock ↓ (stagflation) |
+| ↓ | ↑ | supply shock ↑ (productivity boom, cheap energy) |
+
+A central bank faces a dilemma in a supply shock: fighting inflation deepens
+the slump, and supporting output feeds inflation.

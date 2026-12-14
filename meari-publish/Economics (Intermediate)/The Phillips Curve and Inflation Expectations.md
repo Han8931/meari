@@ -32,3 +32,37 @@ Three features follow:
 This is why modern central banks treat **anchoring expectations** as their core job, and why **central-bank independence** matters: a bank credibly committed to, say, 2% can keep expected inflation near 2% even when energy prices spike, limiting the damage. Paul Volcker's early-1980s campaign showed the flip side — re-anchoring un-anchored expectations required pushing unemployment to nearly 11% in a deliberate recession. The pain was the point: only a visible, costly commitment convinced people inflation would actually fall.
 
 The framework directly illuminates today's **soft landing** debate, which you'll see threaded through every central-bank story in the news. After the 2021–2023 inflation surge, the question was whether inflation could fall from its peak back toward 2% *without* a sharp rise in unemployment. The Phillips curve gives the answer's structure: if long-run expectations stayed anchored near 2% — because the public still trusted the central bank — then much of the high inflation was a temporary supply-and-demand bulge that could deflate with only modest labor-market cooling. If expectations had drifted up, disinflation would instead require a recession to break them. So when you read that "inflation expectations remain well anchored," recognize it as the single most important sentence: it is the difference between a soft landing and a hard one. This whole story is the dynamic flip side of the [[Aggregate Demand and Aggregate Supply]] model, where the same demand and supply shocks show up as shifts in output and the price level.
+
+## Going deeper
+
+### Analogy: wages chasing prices
+
+If workers expect 2% inflation, they ask for 2% raises. Push unemployment very
+low and they ask for more. Once they've seen prices rise faster, they expect
+more next year too, and the chase speeds up.
+
+### Worked example: the expectations-augmented curve
+
+```text
+inflation = expected inflation − β × (unemployment − natural rate)
+```
+
+With β = 0.5, a natural rate of 4.5% and expected inflation of 2%, holding
+unemployment at **3.5%** gives:
+
+| Year | Expected | Actual inflation |
+|---|---|---|
+| 1 | 2.0% | 2.5% |
+| 2 | 2.5% (adaptive) | 3.0% |
+| 3 | 3.0% | 3.5% |
+
+Inflation keeps **accelerating** as long as unemployment stays below its
+natural rate. There is no permanent trade-off. You'll simulate this, then show
+that **anchored** expectations (people keep expecting 2%) keep inflation
+stable. That is why central banks guard their credibility so carefully.
+
+### The 1970s lesson
+
+Policymakers tried to buy low unemployment with a little more inflation.
+Expectations adjusted, and they got **stagflation**: high inflation **and**
+high unemployment.

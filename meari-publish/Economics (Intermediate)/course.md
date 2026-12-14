@@ -20,19 +20,35 @@ By the end, you should be able to go beyond naming a headline and reason through
 - [[Monopolistic Competition and Oligopoly]]
 - [[Game Theory and Strategic Behavior]]
 - [[Labor Markets and Wage Determination]]
+- [[Practice - Utility Maximization]]
+- [[Practice - Surplus, Taxes and Price Controls]]
+- [[Practice - Game Theory and a Strategy Tournament]]
+- [[Practice - Labor Demand and Monopsony]]
+- [[Module Quiz - Consumer, Producer, and Market Power]]
 
 ## Macroeconomic Models
 - [[Aggregate Demand and Aggregate Supply]]
 - [[Interest Rates and the IS-LM Intuition]]
 - [[The Phillips Curve and Inflation Expectations]]
 - [[Economic Growth and Productivity]]
+- [[Practice - AD-AS and IS-LM Models]]
+- [[Practice - Simulating the Phillips Curve]]
+- [[Practice - The Solow Growth Model]]
+- [[Module Quiz - Macroeconomic Models]]
 
 ## Money, Banking, and Finance
 - [[How Banks Create Money]]
 - [[The Tools of Modern Monetary Policy]]
 - [[Financial Markets, Risk, and Bubbles]]
+- [[Practice - Money Creation and the Taylor Rule]]
+- [[Practice - Leverage, Margin Calls and a Bubble]]
+- [[Module Quiz - Money, Banking, and Finance]]
 
 ## The Global and Applied Economy
 - [[Exchange Rates and the Balance of Payments]]
 - [[Behavioral Economics and Market Anomalies]]
 - [[Reading Advanced Economic Indicators]]
+- [[Practice - Exchange Rates, PPP and Interest Parity]]
+- [[Practice - Behavioral Biases in Code]]
+- [[Practice - Building an Indicator Dashboard]]
+- [[Module Quiz - The Global and Applied Economy]]

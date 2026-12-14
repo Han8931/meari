@@ -29,3 +29,32 @@ But the competitive model is not the only structure, and the most important twis
 **Unions** are the workers' answer to concentrated employer power. By bargaining collectively, a union acts as a single seller of labor (a **countervailing power**) that can negotiate wages, benefits, and conditions above what isolated individuals could secure. The trade-off mirrors the minimum wage: higher wages for members can come with fewer positions, though unions can also raise productivity by reducing turnover and giving workers a voice.
 
 Putting it together for **news literacy**: when wage growth runs *faster than productivity growth*, firms' labor costs per unit rise, which can feed into inflation — a link the [[The Phillips Curve and Inflation Expectations]] makes explicit. So a "hot" jobs report with surging wages may cheer workers but worry a central bank. Conversely, strong hiring with *moderating* wage growth is the soft-landing story: labor demand is healthy, but not so tight that it stokes a wage-price spiral. Next time you see the numbers, ask three questions — *is demand or supply moving? how does wage growth compare to productivity? and how much market power sits on each side of the bargain?*
+
+## Going deeper
+
+### Analogy: hiring for a lemonade stand
+
+Hire a helper only if the extra lemonade they make sells for more than their
+wage. That is the whole of labour demand: **marginal revenue product ≥ wage**.
+
+### Worked example
+
+The product sells for \$15. Each extra worker adds 10, 8, 6 and then 4 units.
+
+| Worker | Marginal product | MRP = MP × \$15 | Hire at a \$100 wage? |
+|---|---|---|---|
+| 1 | 10 | 150 | yes |
+| 2 | 8 | 120 | yes |
+| 3 | 6 | 90 | **no** |
+| 4 | 4 | 60 | no |
+
+The firm hires **2**. If the wage falls to \$80 it hires 3. The MRP column *is*
+the firm's labour demand curve.
+
+### Monopsony: one big employer
+
+In a company town, hiring one more worker means raising the wage for **all**
+workers. So the marginal cost of labour exceeds the wage, and the firm hires
+fewer people at a lower wage than a competitive market would. In that case a
+well-set **minimum wage can raise employment**. That is why careful studies of
+minimum wages find mixed results.

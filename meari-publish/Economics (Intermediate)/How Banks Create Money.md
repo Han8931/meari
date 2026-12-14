@@ -35,3 +35,31 @@ This makes vivid a distinction that runs through every monetary-policy story:
 In practice the multiplier is a ceiling, not a law, and in many modern systems it is not the best causal story. Banks first decide whether a loan is profitable and safe, given borrower demand, capital requirements, funding costs, regulation, and credit risk. They then make sure they can obtain the reserves and funding needed to settle payments. After 2008, for example, reserves ballooned while lending did not automatically explode; many central banks now operate with abundant reserves and steer lending mainly through interest rates and administered rates on reserves. So the link from base money to broad money is real but loose: pumping reserves into the banking system does not mechanically create deposits unless banks want to lend and borrowers want to borrow.
 
 That loose, credit-driven link is the practical lesson for **reading the news**. Because most money is born when banks lend, the broad money supply expands and contracts with **credit conditions**. A **lending boom** — eager banks, confident borrowers — inflates broad money and can fuel demand and inflation. A **credit crunch** — banks pulling back, as in 2008 — *destroys* money as loans are repaid faster than new ones are made, which is deeply contractionary. So when you read that "bank lending growth has slowed," "credit standards are tightening," or "M2 is shrinking," you are reading a forecast of the broad money supply and, with it, the direction of the economy. This is also why the tools described in [[The Tools of Modern Monetary Policy]] work largely *through* the banking system: the central bank sets the conditions, but commercial banks are the ones who actually create, or withdraw, most of the money.
+
+## Going deeper
+
+### Analogy: a cloakroom that lends out coats
+
+Customers leave coats (deposits). The attendant knows they won't all return at
+once, so he lends some out. The borrowers leave them at another cloakroom,
+which lends some again. Many more coat **tickets** now exist than coats.
+
+### Worked example: the textbook multiplier
+
+With a reserve ratio of 10%, a \$1,000 deposit allows lending of \$900, which
+becomes a deposit elsewhere and allows \$810 of lending, and so on:
+
+```text
+total deposits = 1000 × (1 + 0.9 + 0.9² + …) = 1000 / 0.10 = $10,000
+```
+
+If people also hold some of each loan as **cash** (a ratio c of cash to
+deposits), the money multiplier becomes (1 + c) / (r + c). With r = 0.10 and
+c = 0.20 it is 1.2 / 0.3 = **4**, far smaller.
+
+### The modern view: loans create deposits
+
+In practice, banks don't wait for deposits: making a loan **creates** a new
+deposit in the borrower's account. What limits lending is demand for loans,
+capital rules, risk and the central bank's interest rate, not a fixed
+multiplier. Treat the multiplier as an upper bound, not a mechanism.

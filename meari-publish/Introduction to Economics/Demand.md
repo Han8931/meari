@@ -28,3 +28,37 @@ What can shift the entire curve? Economists group these **determinants of demand
 - **Number of buyers** — a growing population or a new market expands demand.
 
 Keeping this straight matters because it changes your predictions. If you see lattes selling faster, you must ask *why*. A sale (lower price) is a movement down a fixed curve, but a cold winter boosting hot-drink cravings shifts the curve rightward, meaning more lattes sell *at every price*. Demand never works alone, though: to understand actual prices we pair it with [[Supply]] and study how the two meet at [[Market Equilibrium]].
+
+## Going deeper
+
+### Analogy: a crowd at a market stall
+
+Drop the price and more people stop at the stall: that is a **movement along**
+the demand curve. If a heatwave hits and everyone wants ice cream at *every*
+price, the whole crowd grows: that is a **shift** of the curve.
+
+### A demand curve as an equation
+
+A simple linear demand curve: **Qd = 100 − 2P**.
+
+| Price | Quantity demanded |
+|---|---|
+| \$10 | 80 |
+| \$20 | 60 |
+| \$30 | 40 |
+
+If incomes rise and the curve becomes **Qd = 120 − 2P**, people buy 20 more at
+*every* price. The curve has shifted right.
+
+### Movement vs shift, at a glance
+
+| Change | Effect on the demand curve |
+|---|---|
+| The good's own price | Movement **along** it |
+| Income, tastes, prices of substitutes or complements, expectations, number of buyers | The whole curve **shifts** |
+
+### Common misconception
+
+"Prices rose, so demand fell." Careful: the higher price lowered the
+**quantity demanded** (a movement along the curve). **Demand** itself, the
+whole curve, only changes when something other than the price changes.

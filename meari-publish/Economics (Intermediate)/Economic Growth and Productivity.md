@@ -28,3 +28,40 @@ This is the model's central, and initially surprising, message: sustained growth
 Solow also yields the famous **convergence** prediction. A poor country starts with very little capital per worker, so the return on new investment is high (diminishing returns work in reverse). Such a country can grow rapidly simply by accumulating capital and importing existing technology, racing to catch up. Postwar Germany and Japan, and later South Korea and China, grew at extraordinary rates partly for this reason — they were converging toward the frontier. South Korea went from a GDP per capita comparable to sub-Saharan Africa in 1960 to a wealthy advanced economy in two generations. But convergence is **conditional**: countries converge only to *their own* steady state, which depends on their savings rate, population growth, and — most importantly — their **institutions**. Nations with weak property rights, corruption, or poor schooling settle at low steady states and can remain stuck for generations, which is why the world has not simply equalized.
 
 This framework decodes the recurring news genre of **"competitiveness"** and **"productivity slowdown"** stories. When commentators fret that U.S. or European productivity growth has slipped from its mid-20th-century pace, they are worrying about TFP — the engine of long-run prosperity stalling. When they debate whether AI will spark a productivity boom, they are asking whether a new general-purpose technology can lift TFP the way electricity and the computer once did. And when policymakers argue over immigration, infrastructure, or research funding, the Solow lens clarifies the stakes: capital and labor inputs help, but the durable prize is faster productivity growth, because that, and only that, keeps living standards rising indefinitely.
+
+## Going deeper
+
+### Analogy: a factory buying machines
+
+The first machine doubles output. The tenth barely helps, because there aren't
+enough workers to use it, and every machine also wears out. Eventually the new
+machines bought just replace the worn ones. That point is the **steady state**.
+
+### Worked example: the Solow model
+
+Output per worker **y = k^α** with α = 1/3, a saving rate s and depreciation δ:
+
+```text
+k_next = s·k^α + (1 − δ)·k
+steady state: s·k^α = δ·k   →   k* = (s/δ)^(1/(1−α))
+```
+
+| s | δ | k* | y* |
+|---|---|---|---|
+| 0.20 | 0.05 | 8.0 | 2.00 |
+| 0.30 | 0.05 | 14.7 | 2.45 (+22%) |
+
+Saving more raises the **level** of income but not its long-run **growth
+rate**. Sustained growth needs rising **total factor productivity**: better
+technology, skills and institutions.
+
+### The rule of 70
+
+At 2% a year, income doubles in about 70 / 2 = **35 years**. At 1%, it takes 70
+years. Small differences in growth rates compound into enormous differences
+in living standards.
+
+### Growth accounting
+
+output growth ≈ α·(capital growth) + (1 − α)·(labour growth) + **TFP growth**.
+TFP is the residual: whatever growth that capital and labour can't explain.

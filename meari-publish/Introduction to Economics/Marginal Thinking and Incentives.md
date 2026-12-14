@@ -32,3 +32,39 @@ But incentives are powerful precisely because people respond to them—including
 - **Teaching to the test.** Paying or ranking teachers strictly by exam scores can lead to drilling and even cheating rather than genuine learning.
 
 The lesson is not that incentives are bad, but that they must be **aligned** with the outcome you actually want. Smart institutions—and smart governments designing taxes, subsidies, and regulations (see [[Fiscal Policy and Government Budgets]])—ask a careful question before acting: "Given that people will respond rationally at the margin, what behaviour will this incentive *really* produce?" Anticipating that response is the difference between a policy that works and one that backfires.
+
+## Going deeper
+
+### Analogy: one more slice
+
+Nobody decides "should I eat pizza at all?" at slice four. You decide "is
+**one more** slice worth it?" That is marginal thinking: compare the
+**extra** benefit with the **extra** cost of the next unit.
+
+### Worked example: stop where MB < MC
+
+Slices cost \$5 each. Your marginal benefit (what each extra slice is worth to
+you) is 10, 7, 4, 2.
+
+| Slice | MB | MC | Buy? |
+|---|---|---|---|
+| 1 | 10 | 5 | yes |
+| 2 | 7 | 5 | yes |
+| 3 | 4 | 5 | **no**: stop here |
+
+You buy 2 slices. Your total net benefit is (10 − 5) + (7 − 5) = **7**. A third
+slice would lower it to 6.
+
+### Average vs marginal: the airline seat
+
+A flight costs \$20,000 to run with 100 seats, so the **average** cost is \$200 a
+seat. But one empty seat an hour before take-off costs almost nothing extra to
+fill: perhaps \$20 for a snack and a little fuel. Selling it for \$60 is
+profitable, even though \$60 < \$200. Decisions about "one more" use marginal
+cost, not average cost.
+
+### Incentives change behaviour, and not always as planned
+
+A tax raises the marginal cost of an activity, and a subsidy lowers it. People
+respond at the margin. That is why badly designed incentives backfire, as in
+the cobra effect in this lesson.

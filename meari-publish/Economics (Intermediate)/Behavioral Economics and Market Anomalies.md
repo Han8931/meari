@@ -34,3 +34,38 @@ The policy payoff comes from **choice architecture**—the recognition that *how
 - **Framing and reminders**—showing a tax bill as "your neighbors already paid," or texting a savings nudge—reliably shift compliance and behavior.
 
 Nudges are attractive to policymakers because they are cheap and avoid the deadweight loss of taxes or the bluntness of bans seen in [[Price Controls, Taxes, and Deadweight Loss]]: they change the path of least resistance rather than the incentives or the menu. They also have limits and critics—who chooses the default, and is gentle steering still manipulation? But the broader lesson is durable: real humans are predictably irrational, and any account of markets, consumer behavior, or public policy that ignores that will misread both the data and the headlines.
+
+## Going deeper
+
+### Analogy: two selves
+
+Today-you wants cake and tomorrow-you wants to be fit. Present bias is
+today-you winning every argument, even though both of you would have agreed
+in advance to choose the salad.
+
+### Worked example: loss aversion
+
+A coin flip: win \$150 or lose \$100. The expected value is **+\$25**. With loss
+aversion λ ≈ 2 (losses feel twice as strong as gains):
+
+```text
+felt value = 0.5 × 150 − 0.5 × 2 × 100 = −25   →  most people refuse
+```
+
+### Worked example: a preference reversal
+
+With a "β-δ" discounter (β = 0.7 for anything not today, δ ≈ 1 per day):
+
+| Choice | Value | Picks |
+|---|---|---|
+| \$100 today vs \$110 tomorrow | 100 vs 0.7 × 110 = 77 | **today** |
+| \$100 in 30 days vs \$110 in 31 days | 0.7 × 100 vs 0.7 × 110 | **wait** |
+
+The same one-day delay is unbearable now and trivial later. A standard
+(exponential) discounter never reverses like this, so the reversal is the
+signature of present bias.
+
+### Nudges
+
+Changing a pension plan's **default** from opt-in to opt-out often raises
+enrolment dramatically, without removing any choice.

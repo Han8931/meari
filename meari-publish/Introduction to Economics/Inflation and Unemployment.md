@@ -28,3 +28,41 @@ The second great barometer is **unemployment**, the percentage of people in the 
 Some unemployment always exists even in a strong economy, because frictional and structural joblessness never fully disappear; this baseline is called the **natural rate of unemployment**.
 
 Finally, inflation and unemployment are linked by a famous **short-run trade-off**. When an economy runs hot, with brisk spending and low unemployment, businesses compete for scarce workers and materials, bidding up wages and prices, so inflation tends to rise. When the economy cools and unemployment climbs, that price pressure eases. This inverse relationship is the core idea behind the **Phillips curve**, which historically suggested policymakers could "buy" lower unemployment at the cost of higher inflation, or vice versa. The catch is that this trade-off is reliable only in the short run. Over the long run, once people come to expect a given rate of inflation and build it into wages and prices, the relationship breaks down, and an economy can suffer high inflation and high unemployment at the same time, a painful combination known as **stagflation**.
+
+## Going deeper
+
+### Analogy: a shrinking ruler
+
+Inflation is a ruler that shrinks every year. Your salary still says
+"3,000,000" but measures less stuff. Unemployment is the economy's empty
+seats: people who want to work and can't find a place.
+
+### Worked example: a price index
+
+A basket of 10 lunches and 4 bus passes:
+
+| Item | Year 1 price | Year 2 price |
+|---|---|---|
+| Lunch (×10) | \$8 | \$8.50 |
+| Bus pass (×4) | \$30 | \$30 |
+| **Basket cost** | **\$200** | **\$205** |
+
+Inflation = 205 / 200 − 1 = **2.5%**. A real CPI does the same with hundreds of
+items, weighted by how households actually spend.
+
+### Worked example: the unemployment rate
+
+```text
+unemployment rate = unemployed / labour force
+labour force      = employed + unemployed (actively looking)
+```
+
+94 million employed and 6 million unemployed: 6 / 100 = **6%**. If 1 million
+unemployed people give up looking, they leave the labour force: 5 / 99 =
+**5.05%**. The rate **falls** even though nobody found a job. That is why
+analysts also watch the **participation rate**.
+
+### How fast inflation erodes savings
+
+The **rule of 70**: at 7% inflation, prices double in about 70 / 7 = 10 years,
+so cash loses half its purchasing power in a decade.

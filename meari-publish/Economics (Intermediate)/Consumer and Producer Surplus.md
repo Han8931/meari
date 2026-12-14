@@ -45,3 +45,34 @@ This vocabulary sharpens otherwise mushy debates:
 - A **minimum wage** or **rent ceiling** redistributes surplus between sides of the market while often shrinking the total.
 
 That last category — policies that move and sometimes destroy surplus — is the subject of [[Price Controls, Taxes, and Deadweight Loss]]. And because surplus is built from individuals weighing willingness-to-pay against price, it rests directly on the choices modeled in [[Utility, Indifference Curves, and Consumer Choice]].
+
+## Going deeper
+
+### Analogy: a bargain and a good sale
+
+You'd have paid \$30 for a concert ticket and got it for \$20: \$10 of
+**consumer surplus**. The seller would have sold for \$12 and received \$20: \$8
+of **producer surplus**. The trade created \$18 of value from nothing but a
+willing swap.
+
+### Worked example: linear curves
+
+Demand **P = 100 − Q** and supply **P = 20 + Q** meet at Q = 40, P = 60.
+
+```text
+consumer surplus = ½ × 40 × (100 − 60) = 800
+producer surplus = ½ × 40 × (60 − 20)  = 800
+total surplus    = 1,600
+```
+
+Each area is a triangle between a curve and the price line.
+
+### Why the equilibrium maximizes total surplus
+
+* Producing **less** than 40 leaves trades undone where a buyer values the good
+  more than it costs to make, so surplus is lost.
+* Producing **more** than 40 means making units that cost more than anyone
+  values them, which destroys surplus.
+
+That is the precise sense in which competitive markets are "efficient". It
+says nothing about whether the split between buyers and sellers is fair.

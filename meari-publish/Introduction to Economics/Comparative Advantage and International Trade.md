@@ -22,3 +22,36 @@ Now let each country **specialize** in what it sacrifices least to produce. Port
 These **gains from trade** are why economists are broadly in favor of open international trade, and why consumers around the world enjoy cheaper and more varied goods, from coffee to smartphones, than any single country could produce efficiently on its own. Specialization also lets producers achieve larger scale and sharper expertise.
 
 But the picture deserves balance. Trade creates **winners and losers within** each country, not just gains for the nation as a whole. When a country imports cheap cloth, its domestic cloth makers may shrink and lay off workers, even as exporters, importers, and shoppers gain. Governments sometimes respond with **tariffs**, taxes on imports meant to protect home industries. Tariffs can shield specific jobs, but they also raise prices for everyone and shrink the overall gains from trade, often protecting a few jobs at a high cost to many consumers. The honest conclusion is that trade tends to make countries richer in total, but spreading those gains fairly, and helping the people and towns hurt by foreign competition, is a real and important challenge.
+
+## Going deeper
+
+### Analogy: the lawyer and the typist
+
+A top lawyer types faster than her assistant. She still hires him, because an
+hour of her time spent typing is an hour not billed at \$400. She has the
+**absolute** advantage in typing, but he has the **comparative** advantage.
+
+### Worked example
+
+Output per worker-hour:
+
+| | Chips | Shirts |
+|---|---|---|
+| Country A | 6 | 3 |
+| Country B | 1 | 2 |
+
+A is better at **both** (absolute advantage). Now compare opportunity costs:
+
+* A: 1 shirt costs 6/3 = **2 chips**.
+* B: 1 shirt costs 1/2 = **0.5 chips**.
+
+B gives up less to make shirts, so **B specializes in shirts and A in chips**.
+Any trading price between **0.5 and 2 chips per shirt** leaves both countries
+better off. At 1 chip per shirt, B swaps a shirt (which cost it 0.5 chips) for
+a whole chip, and A gets a shirt for 1 chip instead of 2.
+
+### Why trade still has losers
+
+The country gains on average, but the workers in industries that shrink can
+lose. Arguments about trade are often about that **distribution** of gains,
+not about whether trade creates them.

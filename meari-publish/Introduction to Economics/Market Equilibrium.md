@@ -29,3 +29,41 @@ Equilibrium isn't frozen, though, it moves whenever a curve **shifts**:
 - **Supply falls**: price rises and quantity falls.
 
 When *both* curves shift at once, the direction of one variable becomes ambiguous and depends on which shift is larger, a reminder to analyze each curve carefully. This framework, two simple curves meeting and re-meeting, explains an astonishing range of real-world price movements.
+
+## Going deeper
+
+### Analogy: a tug of war that settles
+
+Buyers pull the price down and sellers pull it up. The rope stops where the
+two pulls balance: **quantity demanded = quantity supplied**.
+
+### Solving for equilibrium
+
+Using the last two lessons' curves:
+
+```text
+100 − 2P = −20 + 3P   →   120 = 5P   →   P* = 24,   Q* = 52
+```
+
+### What happens away from equilibrium
+
+| Price | Qd | Qs | Situation | Pressure |
+|---|---|---|---|---|
+| \$20 | 60 | 40 | **shortage** of 20 | price rises |
+| \$24 | 52 | 52 | equilibrium | none |
+| \$30 | 40 | 70 | **surplus** of 30 | price falls |
+
+The exercise simulates this: start at any price and nudge it in proportion to
+the shortage or surplus. It converges to \$24.
+
+### A shift, step by step
+
+Demand rises to **Qd = 120 − 2P**: 120 − 2P = −20 + 3P, so P = 28 and Q = 64.
+Price and quantity **both rise**. The general rules are:
+
+| Shock | Price | Quantity |
+|---|---|---|
+| Demand ↑ | ↑ | ↑ |
+| Demand ↓ | ↓ | ↓ |
+| Supply ↑ | ↓ | ↑ |
+| Supply ↓ | ↑ | ↓ |

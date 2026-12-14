@@ -28,3 +28,42 @@ These distinctions sit at the heart of [[Fiscal Policy and Government Budgets]].
 That loss of confidence is what triggers a **currency crisis**. If investors flee a country, they sell its currency, which **crashes**; imports and any foreign-currency debt suddenly cost far more, and inflation can spike. When a country can no longer borrow or pay its bills, it often turns to the **IMF (International Monetary Fund)** for a **bailout** — an emergency loan that usually comes with strict conditions like spending cuts or reforms ("**austerity**"), which are politically painful. Headlines like "**Nation seeks $30bn IMF rescue as currency plunges**" describe exactly this last-resort moment.
 
 Finally, the thread tying it all together is **interconnection**. Because economies are linked by trade, finance, and **supply chains**, a shock in one place spreads — a phenomenon called **contagion**. A default in one country can spook investors into dumping the bonds of similar countries; a port closure or chip shortage in one region can idle car factories on another continent; a banking panic can leap borders in days. So when you read global headlines, resist treating each as an isolated alarm. Ask instead: who pays, what is the ratio rather than the raw number, has confidence broken, and how might this ripple outward? Seeing the connections is what turns a frightening jumble of numbers into a story you can actually follow.
+
+## Going deeper
+
+### Analogy: a snowball on a hill
+
+Government debt grows by the **interest** on it and shrinks relative to an
+economy that **grows**. If the interest rate beats growth, the snowball rolls
+uphill unless the government runs surpluses.
+
+### Debt dynamics
+
+With debt-to-GDP ratio d, interest rate r, nominal growth g, and primary
+balance p (the surplus before interest, as a share of GDP):
+
+```text
+d_next ≈ d × (1 + r) / (1 + g) − p
+```
+
+Debt at 100% of GDP, r = 5%, g = 2%, p = 0 gives 100 × 1.05 / 1.02 ≈
+**102.9%**, almost 3 points a year with no new spending. If g = 5% and r = 2%,
+the ratio **falls** by itself.
+
+### Worked example: foreign-currency debt in a crisis
+
+A country owes \$1 billion. Its currency falls from 10 to 15 per dollar:
+
+```text
+cost in local currency: 10 billion → 15 billion (+50%)
+```
+
+The debt didn't change; the currency did. This is the classic currency-crisis
+trap, and why "debt in its **own** currency" matters so much.
+
+### Tariffs: who really pays?
+
+A 25% tariff turns \$200 of imported steel into \$250 at the border. Importers,
+and through them their customers, pay first. How much ends up with foreign
+producers depends on elasticities, which the intermediate course covers in
+**tax incidence**.

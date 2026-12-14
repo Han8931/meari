@@ -22,3 +22,40 @@ What makes spending especially potent is the **multiplier**. Suppose the governm
 Spending more than you collect creates a **budget deficit**, and the government must borrow to cover the gap. Year after year of deficits accumulate into the **national debt**, the total amount owed. Debt is not automatically bad; borrowing to fight a recession or fund productive investment can pay off. But the debt has to be **serviced**, meaning interest must be paid on it, and if debt grows faster than the economy for too long, interest payments crowd out other priorities and can shake the confidence of lenders. The opposite of a deficit is a **surplus**, when revenue exceeds spending.
 
 Helpfully, some fiscal responses happen on their own through **automatic stabilizers**, features of the system that cushion the economy without any new law being passed. Most income taxes are **progressive**, so when a recession cuts people's incomes, their tax bills fall automatically, leaving more in their pockets. At the same time, programs like **unemployment benefits** automatically pay out more as job losses mount. Together these soften the swings of the business cycle, acting as shock absorbers. Used thoughtfully, fiscal policy stabilizes growth and employment; used recklessly, it can stoke inflation or build up debt that future taxpayers must repay.
+
+## Going deeper
+
+### Analogy: ripples in a pond
+
+A government spends \$10 billion on a bridge. Workers spend part of their
+wages at shops, shop owners spend part of that, and so on. Each ripple is
+smaller than the last, but together they add up to more than the first splash.
+
+### The spending multiplier
+
+If people spend a fraction **MPC** (marginal propensity to consume) of each
+extra dollar:
+
+```text
+total effect = ΔG × (1 + MPC + MPC² + …) = ΔG × 1 / (1 − MPC)
+```
+
+With MPC = 0.8 the multiplier is 5, and the rounds go 10, 8, 6.4, 5.12, …,
+adding up to **50**. Real-world multipliers are much smaller (often estimated
+at around 0.5 to 2), because some of each dollar leaks into **taxes, savings and
+imports**, and because interest rates may rise in response.
+
+### Deficit vs debt
+
+| | Meaning | Analogy |
+|---|---|---|
+| **Deficit** | This year's spending minus revenue | This month's overspending on a credit card |
+| **Debt** | The sum of all past deficits (minus surpluses) | The card's total balance |
+
+Debt of 1,000 plus a deficit of 50 gives next year's debt of **1,050**. Cutting
+the deficit from 50 to 20 still means the debt **grows**, just more slowly.
+
+### Automatic stabilisers
+
+In a recession, tax revenue falls and unemployment benefits rise without any
+new law, so the deficit widens on its own and cushions the downturn.

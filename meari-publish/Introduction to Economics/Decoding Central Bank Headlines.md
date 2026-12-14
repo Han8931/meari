@@ -34,3 +34,41 @@ Finally, trace how a rate decision reaches your life. A higher benchmark rate fe
 - **Jobs and wages** — costlier credit can cool hiring and slow the economy, which is often the *point* when fighting inflation.
 
 So when a central banker speaks, ask three questions: which way did rates move and by how many basis points, what tone (hawkish or dovish) did they strike about the future, and what problem — runaway prices or a weakening job market — are they actually trying to solve?
+
+## Going deeper
+
+### Analogy: a weather forecaster's tone
+
+Central bankers choose words as carefully as numbers. "We remain vigilant on
+inflation" (hawkish) is like "storms likely". "We will be patient" (dovish) is
+like "clear skies ahead". Markets often move more on the **tone** than on the
+decision itself.
+
+### Basis points in money
+
+1 basis point = 0.01 percentage point, so 25 bp = 0.25 pp. What does +25 bp
+mean for a \$300,000, 30-year mortgage?
+
+```text
+monthly payment = L × r / (1 − (1 + r)^−n),   r = annual rate / 12,  n = 360
+6.00%  →  $1,798.65 a month
+6.25%  →  $1,847.15 a month   (+$48.50 a month, ≈ $17,500 over the loan)
+```
+
+You'll write this formula in the exercise.
+
+### Reading the statement
+
+| Phrase | Leans |
+|---|---|
+| "further tightening may be appropriate" | hawkish |
+| "inflation remains elevated" | hawkish |
+| "risks are now more balanced" | turning neutral |
+| "we will monitor incoming data" | neutral, wait and see |
+| "support the recovery", "patient" | dovish |
+
+### Expectations matter
+
+If markets fully expected a 25 bp cut, the cut itself barely moves prices. A
+**hold** when a cut was expected can send markets down, because the news was
+the **surprise**.

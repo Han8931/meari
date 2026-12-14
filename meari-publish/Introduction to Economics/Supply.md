@@ -29,3 +29,40 @@ The main **determinants of supply** that shift the curve are:
 - **Number of sellers** — when new bakeries open, market supply expands.
 
 Getting this distinction right changes your analysis. A sudden jump in wheat prices doesn't cause a movement along the curve, it shifts the whole supply curve leftward, so less is offered at *every* price. Supply, however, only determines outcomes when matched against [[Demand]]; together they settle the actual price and quantity at [[Market Equilibrium]].
+
+## Going deeper
+
+### Analogy: farmers deciding what to plant
+
+When strawberries sell high, farmers plant more strawberries: that is a
+**movement along** supply. When a new irrigation technique lowers costs, they
+grow more **at every price**: that is a **shift**.
+
+### A supply curve as an equation
+
+**Qs = −20 + 3P**. (Below about \$6.67 nobody supplies anything, because the
+price doesn't cover costs.)
+
+| Price | Quantity supplied |
+|---|---|
+| \$10 | 10 |
+| \$20 | 40 |
+| \$30 | 70 |
+
+A cost increase, such as dearer fertiliser, might change it to **Qs = −35 + 3P**:
+15 fewer units at every price, so the curve shifts **left**.
+
+### What shifts supply
+
+* input prices (wages, energy, materials)
+* technology
+* the number of sellers
+* expectations about future prices
+* taxes and subsidies on producers
+* weather and disasters, for farm goods
+
+### Common misconception
+
+"Higher prices make suppliers produce more, so supply rose." No: the quantity
+supplied rose. **Supply** (the curve) only rises when something other than the
+good's own price makes producing cheaper or more attractive.

@@ -37,3 +37,41 @@ When reading Korean market news, use a checklist:
 - **Foreign flows:** Are global investors buying Korean assets or reducing exposure?
 
 This makes Korean headlines less emotional. "**Won weakens, KOSPI rises**" can make sense if exporters benefit and foreign investors still like earnings prospects. "**BOK holds rates, stocks fall**" can also make sense if the statement hints that cuts are farther away. Markets react to expected future cash flows, borrowing costs, and currency values, not to a simple good-news/bad-news label.
+
+## Going deeper
+
+### Analogy: three connected gears
+
+The **BOK rate**, the **won**, and **exports** are linked gears. Turn one and
+the others move: a rate cut can weaken the won, and a weaker won raises
+exporters' revenue in won.
+
+### Worked example: an exporter's revenue in won
+
+A company sells \$1 million of chips abroad.
+
+| Exchange rate | Revenue in won |
+|---|---|
+| 1,300 ₩/\$ | ₩1.30 billion |
+| 1,400 ₩/\$ | ₩1.40 billion (+7.7%) |
+
+The same sale is worth more won when the won weakens. That is why "won
+weakens, KOSPI rises" can happen, especially for exporters.
+
+### Worked example: rates and household debt
+
+A household has a ₩300 million floating-rate loan. A +0.25 percentage-point
+rise costs:
+
+```text
+300,000,000 × 0.0025 = ₩750,000 more interest a year (≈ ₩62,500 a month)
+```
+
+With high household debt, small rate moves bite many families at once. That
+is one reason the BOK moves cautiously.
+
+### The interest-rate gap
+
+If the BOK rate is 3.0% and the US rate 4.5%, the **gap is −1.5 points**.
+Dollar assets pay more, which can pull money out of won assets and push the
+won down. That gap often appears in headlines about BOK decisions.

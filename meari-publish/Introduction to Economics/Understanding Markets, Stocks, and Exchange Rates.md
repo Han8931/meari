@@ -36,3 +36,40 @@ A **weak dollar** flips this: exporters and the domestic tourism industry benefi
 | Dollar weakens | US exporters, domestic tourism, foreign buyers of US assets | US importers, Americans traveling abroad, households buying imported goods | Foreign buyers need less of their currency to buy dollars, while Americans need more dollars for foreign goods. |
 
 Finally, watch **commodities**, especially **oil**. Because energy powers production and transport everywhere, "**Oil tops $90 a barrel**" feeds straight into shipping costs, airfares, and the price of nearly everything — pushing up inflation and squeezing households. Other commodities (copper, wheat, gold) carry their own signals: copper for industrial demand, gold for fear. The takeaway across all of these markets is the same: indices, yields, and exchange rates are about **expectations and relative prices**, not final verdicts. Read them as the market's evolving guess about the future, and you will misunderstand far fewer headlines.
+
+## Going deeper
+
+### Analogy: a seesaw between bond prices and yields
+
+A bond pays a fixed coupon. When new bonds start paying more, old bonds must
+become **cheaper** to compete. Prices and yields sit on opposite ends of a
+seesaw.
+
+### Worked example: bond price and yield
+
+A bond pays \$50 a year forever and costs \$1,000, a 5% yield. If market rates
+rise to 6%, a buyer will only pay the price that makes \$50 a 6% return:
+
+```text
+price = 50 / 0.06 ≈ $833   (−17%)
+```
+
+Longer-dated bonds swing more for the same rate change.
+
+### Exchange rates: two views of one move
+
+The won-dollar rate goes from 1,300 to 1,400 won per dollar.
+
+* The **dollar** strengthened by 1,400 / 1,300 − 1 = **+7.7%**.
+* The **won** weakened by 1,300 / 1,400 − 1 = **−7.1%**.
+
+Headlines say "the won fell to 1,400". A **higher** won-per-dollar number means
+a **weaker** won.
+
+### Who wins and who loses from a strong dollar
+
+| Good for | Bad for |
+|---|---|
+| Americans travelling abroad | US exporters |
+| Foreign exporters selling to the US | Countries and firms with dollar debts |
+| Importers into the US | Emerging-market currencies |

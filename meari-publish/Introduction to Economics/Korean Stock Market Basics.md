@@ -32,3 +32,41 @@ Foreign investors matter in Korean headlines because they hold a meaningful shar
 Korean market commentary also uses phrases such as **Korea discount**: the idea that some Korean companies trade at lower valuations than comparable global firms because of concerns about corporate governance, shareholder returns, conglomerate structures, geopolitical risk, or market accessibility. This is not a single law of nature; it is a label for a set of investor concerns. If those concerns ease, valuations can rise even without an immediate jump in GDP.
 
 The right reading habit is practical. When a headline says "**KOSPI closes higher**," ask: did the whole market rise or just a few giants? Was the move driven by earnings, rates, currency, or foreign flows? Did small growth stocks join, or only exporters? And does the move affect your own finances through direct shares, ETFs, pension accounts, or employment in export-linked industries? That keeps a stock headline connected to real life without confusing it for the whole economy.
+
+## Going deeper
+
+### Analogy: a class photo where a few students are giants
+
+In a market-cap-weighted index, a handful of very large companies fill most of
+the picture. When one of them moves, the whole photo seems to move.
+
+### Worked example: concentration
+
+If one company is 25% of the index and rises 8% while everything else is flat:
+
+```text
+index change = 0.25 × 8% = +2.0%
+```
+
+"KOSPI up 2%" might really mean "one chipmaker up 8%". Always check what drove
+the move.
+
+### Worked example: a foreign investor's return
+
+The KOSPI rises 10% in a year, but the won weakens from 1,300 to 1,400 per
+dollar. For an investor counting in dollars:
+
+```text
+dollar return = 1.10 × (1300 / 1400) − 1 ≈ +2.1%
+```
+
+Most of the gain disappears in the currency. This is why foreign flows and the
+won tend to move together, and why a weak won can make foreigners sell.
+
+### Reading the market's mood
+
+| Signal | Often suggests |
+|---|---|
+| KOSPI ↑, KOSDAQ ↓ | Preference for large, stable exporters; little appetite for risk |
+| KOSDAQ ↑ strongly | Retail-driven risk appetite (biotech, growth) |
+| Foreigners net selling, won ↓ | Global risk-off or rising US rates |

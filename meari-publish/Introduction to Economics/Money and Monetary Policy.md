@@ -22,3 +22,39 @@ Here is the key lever. The central bank sets a target for a short-term interest 
 When the central bank **raises** rates, the opposite happens. Borrowing costs more, so a $300,000 mortgage that cost $1,500 a month at a low rate might cost $1,900 at a higher one. Households postpone big purchases, firms shelve expansion plans, and total spending cools. This **contractionary** or "tight" policy slows the economy down on purpose.
 
 Why slow it down deliberately? Mainly to control **inflation**, the general rise in prices over time. If demand races ahead of what the economy can produce, prices climb. By raising rates and damping spending, the central bank brings demand back in line and eases inflation. For example, after inflation spiked above 8% in 2022, the Federal Reserve raised its key rate from near zero to over 5% to cool things off. The catch is the trade-off: the same higher rates that tame inflation also slow growth and can push up unemployment. This tension between stable prices and full employment is the heart of central banking, and it connects directly to [[Inflation and Unemployment]].
+
+## Going deeper
+
+### Analogy: a thermostat
+
+The central bank watches the "temperature" (inflation and jobs) and adjusts
+the heating (interest rates). Too hot: raise rates to cool spending. Too
+cold: cut rates to warm it up. The building responds slowly, so a good
+thermostat acts early and avoids overreacting.
+
+### Real vs nominal interest rates
+
+```text
+real rate ≈ nominal rate − inflation       (exactly: (1+i)/(1+π) − 1)
+```
+
+A 5% savings rate with 3% inflation gives a real return of about **2%**
+(exactly 1.94%). With 6% inflation it would be **−3%**: you lose purchasing
+power even while "earning" interest. Real rates are what change behaviour.
+
+### How a rate change spreads
+
+```text
+policy rate ↑
+  → bank loan and mortgage rates ↑   → borrowing and spending ↓
+  → bond yields ↑, stock values ↓    → wealth effect, spending ↓
+  → currency ↑ (higher returns attract money) → exports ↓, imports cheaper
+  → demand cools → inflation ↓ (with a lag of a year or more)
+```
+
+### The three jobs of money, tested
+
+If shops start quoting prices in dollars instead of the local currency, money
+has failed as a **unit of account**. If people rush to spend wages the same
+day, it is failing as a **store of value**. Both are classic signs of very
+high inflation.

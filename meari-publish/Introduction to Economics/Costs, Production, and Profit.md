@@ -24,3 +24,43 @@ This distinction connects directly to **opportunity cost**, the idea that the tr
 So how much should a firm produce? The answer flows from **marginal thinking**, weighing the extra benefit of one more action against its extra cost (see [[Marginal Thinking and Incentives]]). A firm should keep expanding output as long as each additional unit brings in at least as much **marginal revenue** as it adds in **marginal cost**. The profit-maximizing quantity sits exactly where **marginal revenue equals marginal cost (MR = MC)**. Below that quantity, each new unit earns more than it costs, so producing more raises profit. Beyond it, each new unit costs more than it earns, dragging profit down.
 
 A quick example makes the rule concrete. Suppose our baker can sell each extra loaf for $2.50. As long as the marginal cost of a loaf is below $2.50, baking it adds to profit. Once rising ingredient and labor costs push the marginal cost of the next loaf above $2.50, that loaf loses money and should not be made. The firm settles at the output where the cost of the last loaf just equals the $2.50 it fetches. This simple MR = MC logic underlies the production decisions of every firm, from a corner bakery to a global manufacturer.
+
+## Going deeper
+
+### Analogy: a food truck
+
+The truck's lease is a **fixed cost**: you pay it even if you sell nothing.
+Ingredients are a **variable cost**: they rise with every burger. The
+**marginal cost** is what the *next* burger adds.
+
+### Worked example: a cost table
+
+Fixed cost is \$100.
+
+| Q | Variable cost | Total cost | Marginal cost | Average total cost |
+|---|---|---|---|---|
+| 0 | 0 | 100 | – | – |
+| 1 | 30 | 130 | 30 | 130 |
+| 2 | 50 | 150 | 20 | 75 |
+| 3 | 80 | 180 | 30 | 60 |
+| 4 | 120 | 220 | 40 | 55 |
+| 5 | 180 | 280 | 60 | 56 |
+
+### Choosing output: produce while price ≥ MC
+
+At a market price of **\$45**, units 1 to 4 each add at least as much revenue
+as they cost (MC of 30, 20, 30 and 40 are all ≤ 45). The 5th would cost 60,
+so stop at **Q = 4**.
+
+* Revenue: 4 × 45 = 180. Total cost: 220. **Loss: −\$40.**
+* Shutting down instead would lose the whole fixed cost: **−\$100**.
+
+Producing at a loss is better here, because revenue (180) covers the variable
+cost (120) and contributes to the rent. The short-run **shutdown rule** is to
+close only if revenue can't cover variable costs.
+
+### Accounting vs economic profit
+
+If the owner could earn \$50,000 elsewhere, that forgone salary is an
+**implicit cost**. A business showing \$40,000 of accounting profit then has an
+economic profit of **−\$10,000**: the owner would be better off employed.

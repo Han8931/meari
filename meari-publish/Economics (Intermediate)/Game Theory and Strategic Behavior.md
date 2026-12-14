@@ -34,3 +34,37 @@ So why does cooperation ever survive? The answer is **repetition**. A one-shot p
 The same structure shows up far beyond business. An **arms race** is a prisoner's dilemma where each nation arms because the other might, and both end up poorer and no safer. **Climate negotiations** are a global commons version: every country would prefer that *others* bear the cost of cutting emissions, so summits drift toward inaction unless binding commitments and monitoring change the payoffs. When you read about a "stalemate," a "breakthrough deal," or "free-riders" in such talks, you are reading about whether the players have found a way to convert a one-shot dilemma into a cooperative repeated game.
 
 The practical news-literacy takeaway: whenever a story describes rivals who would *all* be better off cooperating but keep undercutting each other, look for the dilemma. Then ask the diagnostic question — *what would make defection too costly?* Detection, repetition, and credible enforcement are the levers, and their presence or absence usually predicts whether the deal, truce, or treaty will hold.
+
+## Going deeper
+
+### Analogy: two cafés on the same street
+
+Both would earn more if neither ran discounts. But whatever the other does,
+discounting wins you customers, so both discount and both earn less. That
+trap is the **prisoner's dilemma**.
+
+### Worked example: payoffs (row player, column player)
+
+| | Cooperate | Defect |
+|---|---|---|
+| **Cooperate** | 3, 3 | 0, 5 |
+| **Defect** | 5, 0 | 1, 1 |
+
+* If the other cooperates, defecting pays 5 > 3. If the other defects,
+  defecting pays 1 > 0. **Defect is a dominant strategy.**
+* The **Nash equilibrium** is (Defect, Defect) with 1 each, though (Cooperate,
+  Cooperate) would give 3 each.
+
+### Repetition changes everything
+
+Over 10 rounds:
+
+| Match | Totals |
+|---|---|
+| Tit-for-tat vs Tit-for-tat | 30, 30 |
+| Tit-for-tat vs Always-defect | 9, 14 |
+| Always-defect vs Always-defect | 10, 10 |
+
+Tit-for-tat never "wins" a single match, but in a tournament of many
+strategies it earns a lot, because it does very well with cooperators and loses
+little to defectors. You'll run such a tournament in the exercise.

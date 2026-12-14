@@ -33,3 +33,40 @@ That gap between price and fundamental value is the breeding ground for a **bubb
 In each case, **leverage** turned a rise into a mania and then a collapse. Borrowing to buy magnifies gains and losses symmetrically. Suppose you buy a $100,000 asset with $10,000 of your own money and $90,000 borrowed (10-to-1 leverage). A 10% price rise to $110,000 doubles your equity to $20,000—a 100% return. But a 10% fall to $90,000 wipes your equity out entirely. On the way up, rising collateral values let everyone borrow more, feeding the boom. On the way down, falling values trigger **margin calls** and forced selling, which pushes prices lower and triggers more selling—a deleveraging spiral.
 
 Leverage is also how a localized loss becomes **systemic risk**. Banks, hedge funds, and insurers are densely interconnected through loans and derivatives, and they tend to hold the same leveraged assets. In 2008, mortgage-backed securities sat on balance sheets everywhere; when housing turned, no one knew which counterparty was insolvent, so short-term lending between banks froze and a housing problem became a global credit crisis. This is why central banks and regulators now obsess over leverage ratios, "too big to fail" institutions, and stress tests. When you read that policymakers are worried about "financial stability" or "contagion," they are worried about exactly this chain: leverage plus correlation plus interconnection, which links directly to the systemic-risk concerns that recur throughout macro-financial news.
+
+## Going deeper
+
+### Analogy: a ladder on a moving truck
+
+Leverage is standing on a taller ladder: you see further, but a small bump
+throws you much harder. Bubbles are when everyone climbs higher because others
+are climbing.
+
+### Worked example: leverage
+
+You buy a \$500,000 home with \$100,000 down (5× leverage).
+
+| Price change | Your equity | Return on your money |
+|---|---|---|
+| +10% | \$150,000 | **+50%** |
+| −10% | \$50,000 | **−50%** |
+| −20% | \$0 | **−100%** |
+
+### Worked example: a margin call
+
+You buy \$100 of stock with \$50 of your own money and \$50 borrowed. The broker
+requires equity of at least **25%** of the position:
+
+```text
+(P − 50) / P = 0.25   →   P = 66.67
+```
+
+A one-third fall forces a sale. When many investors hit that point together,
+the forced selling pushes prices down further and triggers more margin calls.
+That spiral is how bubbles burst so suddenly.
+
+### Risk and reward
+
+Investors demand a **risk premium** for bearing systematic risk. A common
+measure of reward per unit of risk is the **Sharpe ratio**: (expected return −
+risk-free rate) / volatility.

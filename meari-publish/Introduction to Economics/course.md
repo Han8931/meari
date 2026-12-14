@@ -17,26 +17,38 @@ By the end, you should be able to ask the right first questions when a headline 
 - [[Scarcity and the Economic Problem]]
 - [[Opportunity Cost and Trade-offs]]
 - [[Marginal Thinking and Incentives]]
+- [[Practice - The PPF, Opportunity Cost and Marginal Decisions]]
+- [[Module Quiz - Foundations of Economic Thinking]]
 
 ## How Markets Work
 - [[Demand]]
 - [[Supply]]
 - [[Market Equilibrium]]
 - [[Elasticity of Demand and Supply]]
+- [[Practice - Supply, Demand and Equilibrium]]
+- [[Practice - Elasticity and Revenue]]
+- [[Module Quiz - How Markets Work]]
 
 ## Firms and Market Structures
 - [[Costs, Production, and Profit]]
 - [[Perfect Competition and Monopoly]]
+- [[Practice - Costs, Profit and Market Power]]
+- [[Module Quiz - Firms and Market Structures]]
 
 ## The Big Picture — Macroeconomics
 - [[Measuring the Economy with GDP]]
 - [[Inflation and Unemployment]]
 - [[Money and Monetary Policy]]
 - [[Fiscal Policy and Government Budgets]]
+- [[Practice - GDP, Inflation and Unemployment]]
+- [[Practice - Multipliers, Real Rates and Public Debt]]
+- [[Module Quiz - The Big Picture]]
 
 ## Economics in the Real World
 - [[Market Failures and Externalities]]
 - [[Comparative Advantage and International Trade]]
+- [[Practice - Externalities and Comparative Advantage]]
+- [[Module Quiz - Economics in the Real World]]
 
 ## Reading the Economic News
 - [[Decoding Central Bank Headlines]]
@@ -46,5 +58,6 @@ By the end, you should be able to ask the right first questions when a headline 
 - [[Korean Stock Market Basics]]
 - [[Reading Korean Market Headlines]]
 - [[Global Economy: Trade, Debt, and Crises in the Headlines]]
+- [[Practice - The Numbers Behind the Headlines]]
 - [[News Literacy Checkpoint — Central Banks, Inflation & Recessions]]
 - [[News Literacy Checkpoint — Markets, Trade & the Global Economy]]

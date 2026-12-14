@@ -26,3 +26,40 @@ Because GDP is reported with a lag, savvy readers watch **leading indicators** �
 Unemployment, by contrast, is a **lagging indicator**: it usually rises *after* a downturn has already begun, because firms cut jobs only once demand has clearly fallen. This is why a broadcast can simultaneously report "yield curve inverts, recession feared" and "unemployment at record lows" without contradiction — the warning sign (the curve) leads, and the job losses, if they come, follow months later. Headlines like "**Unemployment ticks up to 4.2%**" or "**Jobless claims rise**" are confirming the story, not predicting it, and connect directly to the tension explored in [[Inflation and Unemployment]].
 
 So when recession talk dominates the news, resist the urge to fixate on one statistic. Read the signals as a chorus: Is GDP growth slowing across several quarters or just one? Has the yield curve inverted, and for how long? Are leading indicators rolling over while unemployment is still low — the classic late-cycle pattern? A recession is a *process*, and the most useful thing a reader can do is recognize where in the business cycle the economy seems to be, rather than chase the scariest number of the day.
+
+## Going deeper
+
+### Analogy: a car's dashboard warning lights
+
+**Leading indicators** (orders, permits, the yield curve) are like a fuel
+warning light that comes on before the tank is empty. **Lagging indicators**
+(unemployment) are like noticing you have stopped. **Coincident** ones (output,
+income) show where you are now.
+
+### Annualized vs quarterly growth
+
+The same quarter can make two different headlines:
+
+```text
+quarter-on-quarter growth: 0.4%
+annualized: (1.004)^4 − 1 ≈ 1.61%
+```
+
+The US usually reports the **annualized** figure. Korea, the UK and the euro area
+usually report the **quarterly** one. "US grows 2%" and "Korea grows 0.5%" can
+describe similar speeds.
+
+### Rules of thumb
+
+* **Technical recession:** two consecutive quarters of negative growth.
+* **Sahm rule:** a recession has probably started when the 3-month average
+  unemployment rate rises **0.5 percentage points** above its low of the past
+  12 months.
+* **Yield curve inversion:** the 10-year yield below the 2-year yield (for
+  example 4.0% vs 4.5%, a spread of −0.5). It has often come before US
+  recessions, with a long and variable lag.
+
+### Common misconception
+
+"Growth slowed, so we're in recession." A slowdown is still growth. A recession
+means output is actually falling, broadly and for a while.

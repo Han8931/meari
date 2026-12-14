@@ -28,3 +28,34 @@ Different systems answer these questions with different tools. In a **market eco
 Economists study these decisions at two scales. **Microeconomics** looks at the small picture—individual households deciding how to spend, firms deciding what to charge, and single markets like the market for coffee or rental apartments. **Macroeconomics** looks at the big picture—the whole economy at once, tracking aggregates such as total output (see [[Measuring the Economy with GDP]]), the general price level, and the share of people without jobs (see [[Inflation and Unemployment]]). The two levels are deeply connected: a million micro-decisions about hiring and spending add up to the macro outcomes we read about in the news.
 
 Keep scarcity in mind as you study everything that follows. Demand, supply, costs, trade, taxes, and central-bank policy are all, at bottom, society's evolving answers to the same stubborn fact: we cannot have it all, so we must choose.
+
+## Going deeper
+
+### Analogy: your phone's storage
+
+Your phone has 128 GB. Photos, apps and music all want space, so every new app
+means fewer photos. Nobody is being unfair. The space is simply **limited
+relative to what you want**. Economies face the same thing with workers,
+land, machines and time.
+
+### Scarcity is not a shortage
+
+| | Scarcity | Shortage |
+|---|---|---|
+| What it is | Wants exceed resources, always and everywhere | Quantity demanded exceeds quantity supplied **at the current price** |
+| Goes away? | Never | Yes: when the price rises or supply grows |
+| Example | Not enough time to do everything | Concert tickets sold out at \$50 |
+
+### Worked example: a 24-hour budget
+
+You have 24 hours: 8 for sleep, 9 for work and commuting, which leaves 7. If
+you add a 2-hour gym session, only 5 hours remain for everything else. Every
+"yes" quietly says "no" to something. That is the economic problem in
+miniature, and the next lesson gives the "no" a name: **opportunity cost**.
+
+### The three questions in one news story
+
+"Government funds a new chip factory." **What** is produced? More chips, and
+fewer of whatever those engineers and that money would have made. **How**?
+Highly automated lines. **For whom**? Chipmakers' customers and workers, partly
+paid for by taxpayers.
