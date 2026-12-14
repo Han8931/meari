@@ -99,3 +99,17 @@ func TestVaultReadMode(t *testing.T) {
 		t.Fatalf("reading view is stale:\n%s", view)
 	}
 }
+
+// Backslash escapes cover all ASCII punctuation (CommonMark), so lessons that
+// write \$100 show "$100", not a stray backslash.
+func TestReaderInlineEscapes(t *testing.T) {
+	for in, want := range map[string]string{
+		`costs \$100 million`: "costs $100 million",
+		`a \* b \_ c \~ d`:    "a * b _ c ~ d",
+		`path C:\Users`:       `path C:\Users`, // a backslash before a letter stays
+	} {
+		if got := ansiRE.ReplaceAllString(readerInline(in), ""); got != want {
+			t.Errorf("readerInline(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

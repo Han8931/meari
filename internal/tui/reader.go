@@ -369,7 +369,7 @@ func readerInline(s string) string {
 	for i := 0; i < len(s); {
 		c := s[i]
 		switch {
-		case c == '\\' && i+1 < len(s) && strings.ContainsRune("\\`*_[]()#+-.!|>", rune(s[i+1])):
+		case c == '\\' && i+1 < len(s) && isASCIIPunct(s[i+1]): // CommonMark: \$ → $, \* → *, …
 			b.WriteByte(s[i+1])
 			i += 2
 			continue
@@ -442,6 +442,12 @@ func emphasis(s string, i int, d byte) (string, lipgloss.Style, int) {
 		}
 	}
 	return "", lipgloss.Style{}, i
+}
+
+// isASCIIPunct reports whether c is ASCII punctuation, the set CommonMark lets
+// a backslash escape.
+func isASCIIPunct(c byte) bool {
+	return c >= '!' && c <= '/' || c >= ':' && c <= '@' || c >= '[' && c <= '`' || c >= '{' && c <= '~'
 }
 
 func isWordByte(c byte) bool {
