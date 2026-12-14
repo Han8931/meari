@@ -686,7 +686,7 @@ func TestChallengeHeaderShowsShortTitleNotPrompt(t *testing.T) {
 		},
 		topic: "python lists",
 	}
-	got := m.challengeHeader(40)
+	got := m.paneTitle(paneEditor)
 	if !strings.Contains(got, "Sum list") {
 		t.Fatalf("header should show the prettified id title, got:\n%q", got)
 	}

@@ -470,14 +470,14 @@ func TestVaultFinderOpensFromSidebarOnFreshVault(t *testing.T) {
 func TestVaultViewRenders(t *testing.T) {
 	m := newTestVaultModel(t)
 	out := m.View()
-	if !strings.Contains(out, "Meari") {
-		t.Fatalf("view should render the title bar, got:\n%s", out)
+	if !strings.Contains(out, "meari") {
+		t.Fatalf("view should render the top bar, got:\n%s", out)
 	}
 	// And after opening a note (study header path exercised).
 	opened := vSaveOpenCmd(m.svc, "x/N.md", "# N\n\nbody\n")().(vOpenedMsg)
 	tm, _ := m.Update(opened)
 	m = tm.(VaultModel)
-	if s := m.View(); !strings.Contains(s, "NOTE") {
+	if s := m.View(); !strings.Contains(s, "vault › x › N") {
 		t.Fatalf("view should show the note header, got:\n%s", s)
 	}
 }
@@ -755,8 +755,8 @@ func TestVaultChatToggle(t *testing.T) {
 	if m.chatW != 0 {
 		t.Fatalf("hidden chat still has width %d", m.chatW)
 	}
-	// Two boxes remain on screen, so 4 border columns: editor gets the rest.
-	if got := m.editorW; got != 100-4-m.sidebarW {
+	// Two panes remain on screen: one separator column plus each pane's gutter.
+	if got := m.editorW; got != 100-1-2*paneGutter-m.sidebarW {
 		t.Fatalf("editor should absorb the chat width, got %d (sidebar %d)", got, m.sidebarW)
 	}
 	if p, ok := m.paneAt(97, 5); !ok || p != paneEditor {

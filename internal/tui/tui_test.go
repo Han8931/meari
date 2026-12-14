@@ -22,6 +22,10 @@ import (
 )
 
 // testDeps builds an offline TUI over temp dirs so tests need no network/python.
+// threePaneChrome is the columns the shell spends on three side-by-side panes:
+// two separators plus a gutter per pane.
+const threePaneChrome = 2 + 3*paneGutter
+
 func testDeps(t *testing.T) Deps {
 	t.Helper()
 	dir := t.TempDir()
@@ -127,12 +131,12 @@ func TestSetupDashboardCustomTopicFlow(t *testing.T) {
 	// Title bar, sidebar title, editor buffer, and chat transcript should all
 	// be visible — one assertion per pane plus the chrome.
 	for _, want := range []string{
-		"Meari",          // title bar
+		"meari",          // top bar
 		"loops",          // topic in title bar
 		"Write sum_list", // sidebar item title (first line of prompt)
 		"def sum_list",   // editor buffer (starter code)
 		"Loops repeat",   // chat transcript (lesson)
-		"editor",         // status bar focused-pane name
+		"EDITOR",         // status bar focused-pane pill
 	} {
 		if !strings.Contains(view, want) {
 			t.Errorf("view missing %q", want)
@@ -826,8 +830,8 @@ func TestLessonRowShowsThreeColumns(t *testing.T) {
 	if m.lessonW == 0 || m.editorW != 0 {
 		t.Fatalf("split geometry wrong: lessonW=%d editorW=%d", m.lessonW, m.editorW)
 	}
-	if m.sidebarW+m.lessonW+m.chatW+6 > m.width {
-		t.Fatalf("panes overflow: %d+%d+%d+6 > %d", m.sidebarW, m.lessonW, m.chatW, m.width)
+	if m.sidebarW+m.lessonW+m.chatW+threePaneChrome > m.width {
+		t.Fatalf("panes overflow: %d+%d+%d+chrome > %d", m.sidebarW, m.lessonW, m.chatW, m.width)
 	}
 	tpc := m.topicByID[m.currentTopicID]
 	if len(m.lesson.blocks) != 1 || m.lesson.blocks[0].text != lessonBlockText(tpc) {
@@ -960,8 +964,8 @@ func TestViewToggleWhileLessonFocused(t *testing.T) {
 func TestLessonPaneMouseWheelClickDrag(t *testing.T) {
 	m := readyModel(t)
 	m.lesson.setLesson(strings.Repeat("scrollable lecture line\n", 200))
-	lessonX := m.sidebarW + 2 + 3               // inside the lesson box
-	chatX := m.sidebarW + 2 + m.lessonW + 2 + 3 // inside the chat box
+	lessonX := m.sidebarW + 2 + 3               // inside the lesson pane
+	chatX := m.sidebarW + 2 + m.lessonW + 2 + 3 // inside the chat pane
 
 	m.setFocus(paneSidebar)
 	m = step(t, m, tea.MouseMsg{Action: tea.MouseActionPress, Button: tea.MouseButtonWheelDown, X: lessonX, Y: 5})
@@ -1015,7 +1019,7 @@ func TestCompactWidensChatInLessonSplit(t *testing.T) {
 		t.Fatalf(":compact should widen chat and narrow the lesson: chat %d->%d lesson %d->%d",
 			chatW, m.chatW, lessonW, m.lessonW)
 	}
-	if m.sidebarW+m.lessonW+m.chatW+6 > m.width {
+	if m.sidebarW+m.lessonW+m.chatW+threePaneChrome > m.width {
 		t.Fatalf("panes overflow after :compact")
 	}
 }
@@ -1451,8 +1455,8 @@ func TestCompactAndWideResizeEditor(t *testing.T) {
 	if m.chatW <= baseChat {
 		t.Fatalf(":compact should widen the chat: %d -> %d", baseChat, m.chatW)
 	}
-	// Total width must still fit (sidebar + editor + chat + 6 borders <= width).
-	if tot := m.sidebarW + m.editorW + m.chatW + 6; tot > m.width {
+	// Total width must still fit (sidebar + editor + chat + chrome <= width).
+	if tot := m.sidebarW + m.editorW + m.chatW + threePaneChrome; tot > m.width {
 		t.Fatalf("panes overflow after :compact: %d > %d", tot, m.width)
 	}
 

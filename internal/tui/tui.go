@@ -193,6 +193,10 @@ type Model struct {
 	// Vim window-command style.
 	pendingWindow bool
 
+	// zoomed shows only the focused pane at full size (⌃w z / :zoom). Below
+	// narrowWidth the shell behaves as if zoomed regardless.
+	zoomed bool
+
 	// Chat drag-selection state: a left press on the chat anchors a selection;
 	// motion with the button held sweeps it out (Alt-C copies).
 	dragChat bool
@@ -635,6 +639,9 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			return m, m.focusDir(-1)
 		case "l", "right", "j", "down", "tab", "ctrl+w":
 			return m, m.focusDir(1)
+		case "z", "o":
+			m.toggleZoom()
+			return m, nil
 		}
 		return m, nil // unknown window command: ignore, like Vim
 	}
@@ -877,11 +884,11 @@ func (m Model) handleMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 		if msg.Button == tea.MouseButtonLeft {
 			if p == paneSidebar && !m.sidebarCollapsed {
 				// Click a curriculum row to select and load it, mirroring Enter.
-				// Content rows begin two cells down: the title bar (row 0) and the
-				// box's top border (row 1).
+				// A click on the pane header just focuses.
 				m.chat.clearSelect()
 				m.setFocus(paneSidebar)
-				if m.sidebar.clickRow(msg.Y - 2) {
+				if sl, ok := slotFor(m.slots(), paneSidebar); ok && sl.body.contains(msg.X, msg.Y) &&
+					m.sidebar.clickRow(msg.Y-sl.body.y) {
 					return m, m.openSelected()
 				}
 				return m, nil
@@ -939,111 +946,114 @@ func (m Model) handleMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// chatLocal converts a terminal cell to chat-viewport-local coordinates: past
-// the title row, each box's border cell, and the panes left of the chat. In
-// the horizontal layout the chat is the top box of the right column.
+// chatLocal converts a terminal cell to chat-viewport-local coordinates.
 func (m Model) chatLocal(x, y int) (int, int) {
-	sidebarSpan := m.sidebarW + 2
-	if m.sidebarCollapsed {
-		sidebarSpan = 0
-	}
-	if m.horizontal {
-		return x - (sidebarSpan + 1), y - 2
-	}
-	editorSpan := m.editorW + 2
-	if m.editorW == 0 {
-		editorSpan = 0
-	}
-	lessonSpan := m.lessonW + 2
-	if m.lessonW == 0 {
-		lessonSpan = 0
-	}
-	return x - (sidebarSpan + lessonSpan + editorSpan + 1), y - 2
+	sl, _ := slotFor(m.slots(), paneChat)
+	return x - sl.body.x, y - sl.body.y
 }
 
-// lessonLocal converts a terminal cell to lesson-viewport-local coordinates:
-// the lesson pane is the first box right of the sidebar (vertical layout only
-// — the split never renders under the horizontal layout).
+// lessonLocal converts a terminal cell to lesson-viewport-local coordinates.
 func (m Model) lessonLocal(x, y int) (int, int) {
-	sidebarSpan := m.sidebarW + 2
-	if m.sidebarCollapsed {
-		sidebarSpan = 0
-	}
-	return x - (sidebarSpan + 1), y - 2
+	sl, _ := slotFor(m.slots(), paneLesson)
+	return x - sl.body.x, y - sl.body.y
 }
 
-// editorLocal converts a terminal cell to editor-textarea-local coordinates: past
-// the title row, the box border, the panes above/left of the editor, and the
-// editor pane's own header (the language label plus any pinned prompt lines). x
-// lands inside the editor box; the line-number gutter is subtracted by the editor.
+// editorLocal converts a terminal cell to editor-textarea-local coordinates:
+// past the pinned prompt lines above the textarea. The line-number gutter is
+// subtracted by the editor itself.
 func (m Model) editorLocal(x, y int) (int, int) {
-	sidebarSpan := m.sidebarW + 2
-	if m.sidebarCollapsed {
-		sidebarSpan = 0
-	}
-	if m.horizontal {
-		headerRows := 1 + len(m.promptHeaderLines(m.rightW))
-		return x - (sidebarSpan + 1), y - (m.chatH + 4 + headerRows)
-	}
-	headerRows := 1 + len(m.promptHeaderLines(m.editorW))
-	return x - (sidebarSpan + 1), y - (2 + headerRows)
+	sl, _ := slotFor(m.slots(), paneEditor)
+	return x - sl.body.x, y - (sl.body.y + len(m.promptHeaderLines(sl.body.w)))
 }
 
-// paneAt maps a terminal cell to the pane drawn there, accounting for the title
-// bar (top row), status bar (bottom row), and the one-cell border around each
-// box. ok is false for cells outside any pane (the bars or border gutters).
+// paneAt maps a terminal cell to the pane drawn there (header or body); ok is
+// false on the bars and separators.
 func (m Model) paneAt(x, y int) (pane, bool) {
-	if y < 1 || y > m.height-2 { // row 0 is the title bar, the last row the status bar
-		return 0, false
-	}
-	// When folded, the sidebar occupies no columns; sidebarW is 0 and its border
-	// is gone, so the +2 offsets below collapse to the editor's left edge.
-	sidebarSpan := m.sidebarW + 2
-	if m.sidebarCollapsed {
-		sidebarSpan = 0
-	}
-	if m.horizontal {
-		// sidebar on the left; chat stacked over the editor on the right (the
-		// editor row is absent in the chat-centric view, the chat row under
-		// ":chat").
-		if x < sidebarSpan {
-			return paneSidebar, true
-		}
-		if m.chatH == 0 {
-			return paneEditor, true
-		}
-		if m.editorH == 0 || y < 1+m.chatH+2 {
-			return paneChat, true
-		}
-		return paneEditor, true
-	}
-	// vertical: sidebar | lesson-or-editor | chat, each box +2 columns for its
-	// border; a hidden pane occupies no columns at all (the lesson and editor
-	// spans are never both nonzero — one fills the middle slot).
-	editorSpan := m.editorW + 2
-	if m.editorW == 0 {
-		editorSpan = 0
-	}
-	lessonSpan := m.lessonW + 2
-	if m.lessonW == 0 {
-		lessonSpan = 0
-	}
-	switch {
-	case x < sidebarSpan:
-		return paneSidebar, true
-	case x < sidebarSpan+lessonSpan:
-		return paneLesson, true
-	case x < sidebarSpan+lessonSpan+editorSpan || m.chatW == 0:
-		// A ":chat"-hidden pane occupies no columns; the middle surface owns
-		// the rest of the row.
-		if m.editorW == 0 && m.lessonW > 0 {
-			return paneLesson, true
-		}
-		return paneEditor, true
-	default:
-		return paneChat, true
+	sl, ok := slotAt(m.slots(), x, y)
+	return sl.id, ok
+}
+
+// solo reports whether the shell shows a single pane: zoomed, or the
+// terminal is below the narrow breakpoint.
+func (m Model) solo() bool { return m.zoomed || m.width < narrowWidth }
+
+// toggleZoom flips the focused pane between zoomed and the normal split.
+func (m *Model) toggleZoom() {
+	m.zoomed = !m.zoomed
+	m.layout()
+	if m.zoomed {
+		m.flash("zoomed · ⌃w z to restore")
 	}
 }
+
+func (m Model) paneTitle(p pane) string {
+	switch p {
+	case paneSidebar:
+		if m.curriculum {
+			return "COURSE"
+		}
+		return "CHALLENGES"
+	case paneLesson:
+		if m.lessonEditing {
+			return "EDITING · " + m.shortTitle()
+		}
+		return "LESSON · " + m.shortTitle()
+	case paneChat:
+		if m.streaming {
+			return "CHAT · replying…"
+		}
+		return "CHAT"
+	}
+	if m.current.ID == "" {
+		return "EDITOR"
+	}
+	return strings.ToUpper(challengeLang(m.current)) + " · " + m.shortTitle()
+}
+
+// shellCols describes the visible panes for rendering and hit-testing.
+func (m Model) shellCols() []shellColumn {
+	if m.solo() {
+		ps := m.visiblePanes()
+		names := make([]string, len(ps))
+		active := 0
+		for i, p := range ps {
+			names[i] = shortPaneName(p)
+			if p == m.focus {
+				active = i
+			}
+		}
+		title := soloTitle(names, active, m.paneTitle(m.focus))
+		return []shellColumn{{w: m.width - paneGutter, panes: []shellPane{{id: m.focus, title: title, h: m.contentH}}}}
+	}
+	var cols []shellColumn
+	if m.sidebarW > 0 {
+		cols = append(cols, shellColumn{w: m.sidebarW, panes: []shellPane{{id: paneSidebar, title: m.paneTitle(paneSidebar), h: m.contentH}}})
+	}
+	if m.horizontal {
+		var right []shellPane
+		if m.chatH > 0 {
+			right = append(right, shellPane{id: paneChat, title: m.paneTitle(paneChat), h: m.chatH})
+		}
+		if m.editorH > 0 {
+			right = append(right, shellPane{id: paneEditor, title: m.paneTitle(paneEditor), h: m.editorH})
+		}
+		if len(right) > 0 {
+			cols = append(cols, shellColumn{w: m.rightW, panes: right})
+		}
+		return cols
+	}
+	for _, p := range []struct {
+		id pane
+		w  int
+	}{{paneLesson, m.lessonW}, {paneEditor, m.editorW}, {paneChat, m.chatW}} {
+		if p.w > 0 {
+			cols = append(cols, shellColumn{w: p.w, panes: []shellPane{{id: p.id, title: m.paneTitle(p.id), h: m.contentH}}})
+		}
+	}
+	return cols
+}
+
+func (m Model) slots() []shellSlot { return shellGeometry(m.shellCols()) }
 
 // --- global ex-command line ---
 
@@ -1111,7 +1121,7 @@ func (m Model) updateCmdLine(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 var tutorExCmds = []string{
 	"answer", "capture", "chat", "clear", "compact", "config", "copy", "course", "export", "fold",
 	"help", "hint", "notes", "paste", "progress", "q", "quit", "run", "sidebar",
-	"subject", "submit", "theme", "topic", "vault", "view", "wide", "yank",
+	"subject", "submit", "theme", "topic", "vault", "view", "wide", "yank", "zoom",
 }
 
 // exCandidates returns the command line's Tab-completion candidates: command
@@ -1170,6 +1180,9 @@ func (m Model) runEx(raw string) (tea.Model, tea.Cmd) {
 		return m.cmdClear(fields[1:])
 	case "fold", "sidebar":
 		return m.cmdFold()
+	case "zoom":
+		m.toggleZoom()
+		return m, nil
 	case "chat":
 		return m.cmdChat()
 	case "theme":
@@ -2882,7 +2895,11 @@ func (m *Model) setFocus(p pane) tea.Cmd {
 	m.chat.blur()
 	m.lesson.blur()
 	m.sidebar.focused = false
+	prev := m.focus
 	m.focus = p
+	if m.solo() && prev != p {
+		m.layout() // the shown pane follows focus
+	}
 	switch p {
 	case paneEditor:
 		return m.editor.Focus()
@@ -3015,54 +3032,55 @@ func (m *Model) layout() {
 	}
 	m.topicInput.Width = min(50, m.width-6)
 
-	// Two bars (title + status) and a pane's top/bottom border (2 rows) eat height.
-	m.contentH = m.height - 4
-	if m.contentH < 1 {
-		m.contentH = 1
-	}
+	// Top bar + status line, then one header row per pane.
+	m.contentH = max(1, m.height-shellChromeRows-1)
 
 	chatOnly := m.chatCentric() // the editor pane is hidden entirely
 	chatOff := m.chatHidden()   // the chat pane is dropped (":chat")
 
+	// cols is how many side-by-side columns are visible; each costs a gutter
+	// and all but the first a separator.
+	inner := func(cols int) int {
+		return max(3, m.width-separatorCells(cols)-cols*paneGutter)
+	}
+
 	if m.horizontal {
 		m.lessonW = 0 // the lesson split is vertical-only (see lessonSplit)
-		// (sidebar) | (content on top, input on the bottom). Each visible column
-		// costs 2 border columns: 4 with the sidebar, 2 when it's folded away.
-		borders := 4
+		cols := 2
 		if m.sidebarCollapsed {
-			borders = 2
+			cols = 1
 		}
-		contentW := m.width - borders
-		if contentW < 3 {
-			contentW = 3
-		}
+		contentW := inner(cols)
 		if m.sidebarCollapsed {
 			m.sidebarW = 0
 			m.rightW = clampMin(contentW, 20)
 		} else {
-			m.sidebarW = clampMin(contentW*m.deps.Cfg.SidebarPct(22)/100, 14)
+			m.sidebarW = clampRange(contentW*m.deps.Cfg.SidebarPct(22)/100, 14, 40)
 			m.rightW = clampMin(contentW-m.sidebarW, 20)
 		}
-		if chatOnly {
-			// One right box instead of two: the chat takes the whole column.
-			m.chatH = m.contentH
-			m.editorH = 0
-		} else if chatOff {
-			// ":chat" dropped the top box: the editor takes the whole column.
-			m.chatH = 0
-			m.editorH = m.contentH
-		} else {
-			// The two stacked boxes cost 4 border rows vs the sidebar's 2, so
-			// their combined content height is contentH-2.
-			rightContent := m.contentH - 2
-			if rightContent < 2 {
-				rightContent = 2
-			}
-			// In this stacked layout the editor sits below the chat, so :compact /
-			// :wide trade height between them rather than width.
+		switch {
+		case chatOnly:
+			m.chatH, m.editorH = m.contentH, 0
+		case chatOff:
+			m.chatH, m.editorH = 0, m.contentH
+		default:
+			// Two stacked panes spend one extra header row.
+			rightContent := max(2, m.contentH-1)
+			// Stacked: :compact / :wide trade height between chat and editor.
 			chatPct := clampRange(m.deps.Cfg.ChatPct(55)-m.editorBias, 30, 85)
 			m.chatH = clampMin(rightContent*chatPct/100, 3)
 			m.editorH = clampMin(rightContent-m.chatH, 3)
+		}
+		if m.solo() {
+			full := m.width - paneGutter
+			switch m.focus {
+			case paneSidebar:
+				m.sidebarW = full
+			case paneChat:
+				m.rightW, m.chatH = full, m.contentH
+			default:
+				m.rightW, m.editorH = full, m.contentH
+			}
 		}
 
 		m.sidebar.setSize(m.sidebarW, m.contentH)
@@ -3070,33 +3088,28 @@ func (m *Model) layout() {
 			m.chat.setSize(m.rightW, m.chatH)
 		}
 		if m.editorH > 0 {
-			m.editor.SetSize(m.rightW, max(1, m.editorH-1-len(m.promptHeaderLines(m.rightW))))
+			m.editor.SetSize(m.rightW, max(1, m.editorH-len(m.promptHeaderLines(m.rightW))))
 		}
 		return
 	}
 
-	// vertical: (sidebar) | editor-or-lesson | chat. Each visible box eats 2
-	// border columns: 6 with the sidebar, 4 when it's folded away — minus 2
-	// again in the chat-centric view WITHOUT the lesson split, which drops
-	// the middle box entirely (the split brings a third box back).
-	borders := 6
+	// vertical: (sidebar) | editor-or-lesson | chat. The middle slot is empty
+	// in the chat-centric view WITHOUT the lesson split.
+	cols := 3
 	if m.sidebarCollapsed {
-		borders = 4
+		cols--
 	}
 	if chatOnly && !m.lessonSplit() {
-		borders -= 2
+		cols--
 	}
 	if chatOff {
-		borders -= 2
+		cols--
 	}
-	contentW := m.width - borders
-	if contentW < 3 {
-		contentW = 3
-	}
+	contentW := inner(cols)
 	if m.sidebarCollapsed {
 		m.sidebarW = 0
 	} else {
-		m.sidebarW = clampMin(contentW*m.deps.Cfg.SidebarPct(22)/100, 12)
+		m.sidebarW = clampRange(contentW*m.deps.Cfg.SidebarPct(22)/100, 12, 40)
 	}
 	switch {
 	case chatOnly && m.lessonSplit() && chatOff:
@@ -3124,10 +3137,23 @@ func (m *Model) layout() {
 		m.chatW = clampMin(contentW*chatPct/100, 16)
 		m.editorW = clampMin(contentW-m.sidebarW-m.chatW, 10)
 	}
+	if m.solo() {
+		full := m.width - paneGutter
+		switch m.focus {
+		case paneSidebar:
+			m.sidebarW = full
+		case paneLesson:
+			m.lessonW = full
+		case paneChat:
+			m.chatW = full
+		default:
+			m.editorW = full
+		}
+	}
 
 	m.sidebar.setSize(m.sidebarW, m.contentH)
 	if m.editorW > 0 {
-		m.editor.SetSize(m.editorW, max(1, m.contentH-1-len(m.promptHeaderLines(m.editorW))))
+		m.editor.SetSize(m.editorW, max(1, m.contentH-len(m.promptHeaderLines(m.editorW))))
 	}
 	if m.lessonW > 0 {
 		m.lesson.setSize(m.lessonW, m.contentH)
@@ -3162,54 +3188,41 @@ func (m Model) View() string {
 		return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, m.lessonFinderView())
 	}
 
-	var row string
-	if m.horizontal {
-		// sidebar on the left; content (chat) above the input (editor) on the
-		// right — the editor box disappears in the chat-centric view, the chat
-		// box under ":chat".
-		var right string
-		if m.chatH > 0 {
-			right = m.box(paneChat, m.rightW, m.chatH, m.chat.view())
-		}
-		if m.editorH > 0 {
-			ed := m.box(paneEditor, m.rightW, m.editorH, m.editorPaneView(m.rightW))
-			if right == "" {
-				right = ed
-			} else {
-				right = lipgloss.JoinVertical(lipgloss.Left, right, ed)
+	cols := m.shellCols()
+	bodies := map[pane]string{}
+	for _, c := range cols {
+		for _, p := range c.panes {
+			switch p.id {
+			case paneSidebar:
+				bodies[p.id] = m.sidebarBody()
+			case paneLesson:
+				if m.lessonEditing { // editing the lecture source in the Vim editor
+					bodies[p.id] = m.lessonEditor.View()
+				} else {
+					bodies[p.id] = m.lesson.view()
+				}
+			case paneEditor:
+				bodies[p.id] = m.editorPaneView(c.w)
+			case paneChat:
+				bodies[p.id] = m.chat.view()
 			}
 		}
-		if m.sidebarCollapsed {
-			row = right
-		} else {
-			sb := m.box(paneSidebar, m.sidebarW, m.contentH, m.sidebar.view())
-			row = lipgloss.JoinHorizontal(lipgloss.Top, sb, right)
-		}
-	} else {
-		var panes []string
-		if !m.sidebarCollapsed {
-			panes = append(panes, m.box(paneSidebar, m.sidebarW, m.contentH, m.sidebar.view()))
-		}
-		if m.lessonW > 0 { // lesson rows: the lecture pane fills the editor's slot
-			lessonContent := m.lesson.view()
-			if m.lessonEditing { // editing the lecture source in the Vim editor
-				lessonContent = m.lessonEditor.View()
-			}
-			panes = append(panes, m.box(paneLesson, m.lessonW, m.contentH, lessonContent))
-		}
-		if m.editorW > 0 {
-			panes = append(panes, m.box(paneEditor, m.editorW, m.contentH, m.editorPaneView(m.editorW)))
-		}
-		if m.chatW > 0 {
-			panes = append(panes, m.box(paneChat, m.chatW, m.contentH, m.chat.view()))
-		}
-		row = lipgloss.JoinHorizontal(lipgloss.Top, panes...)
 	}
-
-	frame := lipgloss.JoinVertical(lipgloss.Left, m.titleView(), row, m.statusView())
+	frame := lipgloss.JoinVertical(lipgloss.Left,
+		m.titleView(),
+		renderShellPanes(cols, bodies, m.focus, m.contentH+1),
+		m.statusView())
 	// Final guard: never emit more than the screen holds, so a too-tall pane
 	// can't scroll the alt-screen and leave residue behind.
 	return lipgloss.NewStyle().MaxWidth(m.width).MaxHeight(m.height).Render(frame)
+}
+
+// sidebarBody is the course tree, or a pointer to how to get one.
+func (m Model) sidebarBody() string {
+	if len(m.sidebar.items) == 0 {
+		return hintStyle.Render("No course loaded.\n\n:topic  pick one\n:vault  your notes")
+	}
+	return m.sidebar.view()
 }
 
 // setupView renders the follow-up steps after a dashboard choice (the custom
@@ -3412,33 +3425,13 @@ func titleCase(s string) string {
 // box renders one pane's content inside a focus-aware border, hard-clamped to
 // exactly w×h (plus the 1-cell border) so it can never overflow the layout
 // regardless of how many lines the sub-view produced.
-func (m Model) box(p pane, w, h int, content string) string {
-	return borderStyle(m.focus == p).
-		Width(w).Height(h).
-		MaxWidth(w + 2).MaxHeight(h + 2).
-		Render(content)
-}
-
 func (m Model) editorPaneView(w int) string {
-	out := m.challengeHeader(w)
+	var lines []string
 	for _, ln := range m.promptHeaderLines(w) {
-		out += "\n" + promptHeaderStyle.MaxWidth(w).Render(ln)
+		lines = append(lines, promptHeaderStyle.MaxWidth(w).Render(ln))
 	}
-	return out + "\n" + m.editor.View()
-}
-
-// challengeHeader labels the editor pane with the language and a SHORT title.
-// The full problem statement lives at the top of the editor as a comment — a
-// long prompt squeezed onto one truncated line here told the learner nothing.
-func (m Model) challengeHeader(w int) string {
-	label := "No challenge selected"
-	if m.current.ID != "" {
-		label = strings.ToUpper(challengeLang(m.current)) + " · " + m.shortTitle()
-	}
-	if w > 0 && lipgloss.Width(label) > w-2 {
-		label = truncate(label, max(1, w-2))
-	}
-	return editorHeader.Width(w).Render(label)
+	lines = append(lines, m.editor.View())
+	return strings.Join(lines, "\n")
 }
 
 // shortTitle is a compact name for the current challenge: the curriculum
@@ -3462,24 +3455,27 @@ func prettyID(id string) string {
 }
 
 func (m Model) titleView() string {
-	t := "Meari"
+	var crumb string
 	if m.curriculum {
-		t += " · " + m.curr.Lang + "/" + m.curr.Level
+		crumb = m.curr.Lang
+		// Course ids often already carry the level ("go-beginner").
+		if m.curr.Level != "" && !strings.HasSuffix(strings.ToLower(crumb), strings.ToLower(m.curr.Level)) {
+			crumb += " › " + m.curr.Level
+		}
 	}
 	if m.topic != "" {
-		t += " — " + m.topic
+		if crumb != "" {
+			crumb += " › "
+		}
+		crumb += m.topic
 	}
-	if m.deps.Tutor.Offline() {
-		t += "  (offline)"
+	right := aiBadge(m.deps.Tutor.Offline(), m.deps.Cfg.AI.Model)
+	// The clickable "Check answer" button sits at the far right; its bounds
+	// (checkButtonBounds) must match where topBar puts the right cluster's end.
+	if _, _, ok := m.checkButtonBounds(); ok {
+		right += "  " + checkButton.Render(checkButtonText)
 	}
-
-	// Right-align the clickable "Check answer" button when one is shown, filling
-	// the gap so the title bar background spans the full width.
-	if x0, _, ok := m.checkButtonBounds(); ok {
-		left := fitWidth(t, x0-1) // inner cols 1..x0-1 (titleBar pads 1 on the left)
-		return titleBar.Width(m.width).Render(left + checkButton.Render(checkButtonText))
-	}
-	return titleBar.Width(m.width).Render(t)
+	return topBar(m.width, crumb, right)
 }
 
 // checkButtonBounds returns the half-open screen-column range [x0, x1) on row 0
@@ -3541,32 +3537,35 @@ func (m Model) statusView() string {
 		// MaxWidth keeps a long wildmenu to the single status row.
 		return statusBar.Width(m.width).MaxWidth(m.width).Render(line)
 	}
-	left := "[" + m.focusName() + "]"
+	left := ""
 	if m.pending > 0 {
-		left += " " + m.spin.View() + " " + m.loadKind
+		left = m.spin.View() + " " + m.loadKind
 	} else if m.err != nil {
-		left += " " + errStyle.Render("error: "+m.err.Error())
+		left = errStyle.Render("error: " + m.err.Error())
 	}
 	if m.notice != "" && time.Since(m.noticeAt) < noticeTTL {
-		return statusBar.Width(m.width).Render(left + "   " + noticeStyle.Render(m.notice))
+		left = strings.TrimSpace(left + "  " + noticeStyle.Render(m.notice))
 	}
-	hints := "⌃w h·l focus · : cmds (:help) · ⌃s/:submit run · u/⌃r undo/redo · ⌃c quit"
+	hints := "⌃s check answer · ⌃n next · ⌃w h/l pane · ⌃w z zoom · : commands"
 	switch {
 	case m.pendingWindow:
-		hints = errStyle.Render("⌃w") + " window: h/l choose pane"
+		hints = "h/l pane · z zoom · esc cancel"
 	case m.focus == paneLesson && m.lessonEditing:
-		hints = "editing lecture · ⌃s/:w save · esc/:q back · full Vim"
+		hints = "⌃s/:w save · esc/:q back"
 	case m.focus == paneLesson:
-		hints = "hjkl move · f find · v select · y copy · / search · gd link · ⌃o/⌃i back/fwd · ,ff jump · i edit"
+		hints = "/ search · gd follow link · ⌃o back · v select · ,ff jump · i edit"
 	case m.focus == paneChat && m.chatCentric():
-		hints = "enter chat · :submit grade your answer · ⌥o/:copy copy · ⌃f/⌃b page · :view code"
+		hints = "enter send · :submit grade answer · ⌥o copy · :view code"
 	case m.focus == paneChat:
-		hints = "enter send · drag to copy · ⌥o/:copy copy reply · ⌃f/⌃b page"
+		hints = "enter send · drag to copy · ⌥o copy reply · ⌃f/⌃b page"
 	case m.focus == paneSidebar:
-		hints = "j/k move · enter/click open · : cmds (:help) · ⌃r run · ⌃c quit"
+		hints = "enter open · ⌃r run tests · ⌃n next · : commands"
 	}
-	line := left + "   " + hintStyle.Render(hints)
-	return statusBar.Width(m.width).Render(line)
+	pill := strings.ToUpper(m.focusName())
+	if m.pendingWindow {
+		pill = "⌃W"
+	}
+	return statusLine(m.width, pill, left, hints)
 }
 
 func (m Model) focusName() string {

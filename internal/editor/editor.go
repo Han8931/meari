@@ -1414,17 +1414,14 @@ func (m Model) statusLine() string {
 		left = editBadge.Render("EDIT")
 	}
 
+	// General key hints live in the host app's status line; this row carries
+	// only what is specific to the buffer's current mode.
 	var hint string
 	switch {
 	case m.vim && m.mode == modeVisual:
 		hint = "  move to select · d/x delete · y yank · c change · </> indent · o swap · esc"
-	case m.vim:
-		hint = "  :submit  :w  :q  :topic  :progress"
-		if m.pending != 0 {
-			hint = "  " + string(m.pending) + "…" // operator pending, awaiting motion
-		}
-	default:
-		hint = "  Ctrl-S submit  Ctrl-Q quit"
+	case m.vim && m.pending != 0:
+		hint = "  " + string(m.pending) + "…" // operator pending, awaiting motion
 	}
 
 	line := left + hintStyle.Render(hint)

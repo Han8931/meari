@@ -161,11 +161,16 @@ func applyTheme(name string) bool {
 	}
 	c := func(s string) lipgloss.Color { return lipgloss.Color(s) }
 
-	focusedBorder = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(c(t.border))
-	blurredBorder = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(c(t.borderDim))
 	titleBar = lipgloss.NewStyle().Bold(true).Foreground(c(t.titleFg)).Background(c(t.titleBg)).Padding(0, 1)
 	statusBar = lipgloss.NewStyle().Foreground(c(t.statusFg)).Background(c(t.statusBg)).Padding(0, 1)
-	editorHeader = lipgloss.NewStyle().Foreground(c(t.titleFg)).Background(c(t.headerBg)).Padding(0, 1)
+	topBarStyle = lipgloss.NewStyle().Background(c(t.statusBg)).Padding(0, 1)
+	topBarBrand = lipgloss.NewStyle().Bold(true).Foreground(c(t.border)).Background(c(t.statusBg))
+	topBarCrumb = lipgloss.NewStyle().Foreground(c(t.statusFg)).Background(c(t.statusBg))
+	aiOnStyle = lipgloss.NewStyle().Foreground(c(t.done)).Background(c(t.statusBg))
+	paneSeparator = lipgloss.NewStyle().Foreground(c(t.borderDim))
+	paneTitleFocus = lipgloss.NewStyle().Bold(true).Foreground(c(t.badgeFg)).Background(c(t.border)).Padding(0, 1)
+	paneTitleBlur = lipgloss.NewStyle().Foreground(c(t.hint)).Background(c(t.headerBg)).Padding(0, 1)
+	statusPill = lipgloss.NewStyle().Bold(true).Foreground(c(t.badgeFg)).Background(c(t.border))
 	hintStyle = lipgloss.NewStyle().Foreground(c(t.hint))
 	errStyle = lipgloss.NewStyle().Foreground(c(t.errFg)).Bold(true)
 	checkButton = lipgloss.NewStyle().Bold(true).Foreground(c(t.badgeFg)).Background(c(t.tutor))

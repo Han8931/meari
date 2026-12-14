@@ -7,6 +7,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"meari/internal/curriculum"
 	"meari/internal/tutor"
 )
 
@@ -77,4 +78,45 @@ func TestRenderWithoutLineNumbers(t *testing.T) {
 	view := ansiRE.ReplaceAllString(m.View(), "")
 	fmt.Println("=== NO LINE NUMBERS 80x18 ===")
 	fmt.Println(view)
+}
+
+// TestRenderVaultFrames prints the vault shell at the three layout widths
+// (run with -v to eyeball the chrome; it asserts only the frame size).
+func TestRenderVaultFrames(t *testing.T) {
+	for _, sz := range [][2]int{{80, 20}, {110, 20}, {150, 20}} {
+		m := newTestVaultModel(t)
+		if m.sidebarCollapsed {
+			tm, _ := m.runEx("fold")
+			m = tm.(VaultModel)
+		}
+		opened := vSaveOpenCmd(m.svc, "math/Derivatives.md",
+			"# Derivatives\n\nA derivative measures how a function changes.\n\nSee [[Limits]] first.\n")().(vOpenedMsg)
+		tm, _ := m.Update(opened)
+		m = tm.(VaultModel)
+		tm, _ = m.Update(tea.WindowSizeMsg{Width: sz[0], Height: sz[1]})
+		m = tm.(VaultModel)
+		view := ansiRE.ReplaceAllString(m.View(), "")
+		fmt.Printf("=== VAULT %dx%d ===\n%s\n", sz[0], sz[1], view)
+		if n := len(splitLines(view)); n != sz[1] {
+			t.Fatalf("%dx%d frame has %d lines", sz[0], sz[1], n)
+		}
+	}
+}
+
+// TestRenderCourseFrames prints a lesson row and a quiz row of the built-in
+// Go course at a normal and a wide terminal (run with -v to eyeball them).
+func TestRenderCourseFrames(t *testing.T) {
+	for _, w := range []int{120, 160} {
+		m := readyModel(t)
+		m = step(t, m, tea.WindowSizeMsg{Width: w, Height: 22})
+		lesson := "# Variables\n\nGo declares variables with `var` or the short form `:=`.\n\n```go\nx := 42\n```\n"
+		topic := curriculum.Topic{ID: "synthetic", Title: "Variables", Lesson: lesson}
+		m.topicByID[topic.ID] = topic
+		_ = m.startTopic(topic)
+		view := ansiRE.ReplaceAllString(m.View(), "")
+		fmt.Printf("=== LESSON %dx22 ===\n%s\n", w, view)
+		if n := len(splitLines(view)); n != 22 {
+			t.Fatalf("%d-wide lesson frame has %d lines", w, n)
+		}
+	}
 }

@@ -169,7 +169,8 @@ directory path, so nothing personal leaks on screen.)
 
 ### Commands & study
 
-- `Ctrl-W` cycle focus · `Ctrl-S` save · `Ctrl-C` quit
+- `Ctrl-W` then `h` / `l` move focus · `Ctrl-W` then `z` zoom the focused pane (`:zoom`)
+  · `Ctrl-S` save · `Ctrl-C` quit
 - `:learn <topic>` — generate an AI lesson note (e.g. `:learn the french revolution`)
 - `:new <title>` — create a blank note
 - `:polish` / `:edit <instruction>` — AI-edit the open note. `:polish` does a light
@@ -309,6 +310,10 @@ The `-tutor` (`-t`) and `-topic` flags skip the dashboard for returning users.
 
 - `Ctrl-W` then `h` / `l` — move focus left / right, Vim window-style
   (`Tab` / `Shift-Tab` also cycle focus)
+- `Ctrl-W` then `z` (or `o`) — zoom: show only the focused pane at full width;
+  `Ctrl-W h`/`l` then flips between panes while zoomed, and `Ctrl-W z` (or `:zoom`)
+  restores the split. Terminals narrower than 90 columns always show one pane at a
+  time this way, with the other panes listed as tabs in the pane header.
 - `Ctrl-R` — check / submit the current item
 - `Ctrl-N` — advance to the next item on the current topic
 - `Ctrl-C` — quit (your work and progress are saved)

@@ -138,6 +138,10 @@ type VaultModel struct {
 	pendingLeader bool
 	pendingFind   bool
 
+	// zoomed shows only the focused pane at full width (⌃w z / :zoom). Below
+	// narrowWidth the shell behaves as if zoomed regardless.
+	zoomed bool
+
 	// Chat drag-selection state: a left press on the chat anchors a selection;
 	// motion with the button held sweeps it out (Alt-C copies).
 	dragChat bool
@@ -447,6 +451,9 @@ func (m VaultModel) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			return m, m.focusDir(-1)
 		case "l", "right", "j", "down", "tab", "ctrl+w":
 			return m, m.focusDir(1)
+		case "z", "o":
+			m.toggleZoom()
+			return m, nil
 		}
 		return m, nil // unknown window command: ignore, like Vim
 	}
@@ -674,22 +681,16 @@ func (m VaultModel) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 // focusDir moves focus left (d<0) or right (d>0) between panes, clamped to the
 // visible panes — a folded sidebar isn't a target. Mirrors the coding TUI.
 func (m *VaultModel) focusDir(d int) tea.Cmd {
-	lo := int(paneSidebar)
-	if m.sidebarCollapsed {
-		lo = int(paneEditor)
+	ps := m.visiblePanes()
+	i := 0
+	for j, p := range ps {
+		if p == m.focus {
+			i = j
+			break
+		}
 	}
-	hi := int(paneChat)
-	if m.chatCollapsed {
-		hi = int(paneEditor)
-	}
-	n := int(m.focus) + d
-	if n < lo {
-		n = lo
-	}
-	if n > hi {
-		n = hi
-	}
-	return m.setFocus(pane(n))
+	i = clampRange(i+d, 0, len(ps)-1)
+	return m.setFocus(ps[i])
 }
 
 // handleMouse routes wheel events to the pane under the cursor (scrolling never
@@ -756,12 +757,12 @@ func (m VaultModel) handleMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 		if msg.Button == tea.MouseButtonLeft {
 			if p == paneSidebar && !m.sidebarCollapsed {
 				// Click a tree row to select and open it — a note opens in the
-				// editor, a directory folds/unfolds, mirroring Enter. Content rows
-				// begin two cells down: the title bar (row 0) and the box's top
-				// border (row 1).
+				// editor, a directory folds/unfolds, mirroring Enter. A click on
+				// the pane header just focuses.
 				m.chat.clearSelect()
 				m.setFocus(paneSidebar)
-				if m.sidebar.clickRow(msg.Y - 2) {
+				if sl, ok := slotFor(m.slots(), paneSidebar); ok && sl.body.contains(msg.X, msg.Y) &&
+					m.sidebar.clickRow(msg.Y-sl.body.y) {
 					return m.activateSidebarSelection()
 				}
 				return m, nil
@@ -806,48 +807,116 @@ func (m VaultModel) handleMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// chatLocal converts a terminal cell to chat-viewport-local coordinates: past
-// the title row, each box's border cell, and the panes left of the chat.
+// chatLocal converts a terminal cell to chat-viewport-local coordinates.
 func (m VaultModel) chatLocal(x, y int) (int, int) {
-	sidebarSpan := m.sidebarW + 2
-	if m.sidebarCollapsed {
-		sidebarSpan = 0
-	}
-	return x - (sidebarSpan + m.editorW + 2 + 1), y - 2
+	sl, _ := slotFor(m.slots(), paneChat)
+	return x - sl.body.x, y - sl.body.y
 }
 
 // editorLocal converts a terminal cell to editor-textarea-local coordinates:
-// past the title row and the box border (y-2), then past the pane's own header
-// (the NOTE/ESSAY label plus any pinned essay-prompt lines) that sits above the
-// textarea. x lands inside the editor box; the line-number gutter is subtracted
-// later, by the editor itself.
+// past the pane's own pinned lines (the essay prompt) that sit above the
+// textarea. The line-number gutter is subtracted later, by the editor itself.
 func (m VaultModel) editorLocal(x, y int) (int, int) {
-	sidebarSpan := m.sidebarW + 2
-	if m.sidebarCollapsed {
-		sidebarSpan = 0
-	}
-	headerRows := 1 + len(m.essayHeaderLines(m.editorW)) // label + essay prompt
-	return x - (sidebarSpan + 1), y - (2 + headerRows)
+	sl, _ := slotFor(m.slots(), paneEditor)
+	return x - sl.body.x, y - (sl.body.y + len(m.essayHeaderLines(m.editorW)))
 }
 
-// paneAt maps a terminal cell to the pane drawn there: row 0 is the title bar,
-// the last row the status bar, and each box adds 2 border columns.
+// paneAt maps a terminal cell to the pane drawn there (header or body).
 func (m VaultModel) paneAt(x, y int) (pane, bool) {
-	if y < 1 || y > m.height-2 {
-		return 0, false
+	sl, ok := slotAt(m.slots(), x, y)
+	return sl.id, ok
+}
+
+// solo reports whether the shell shows a single pane: zoomed, or the
+// terminal is below the narrow breakpoint.
+func (m VaultModel) solo() bool { return m.zoomed || m.width < narrowWidth }
+
+// toggleZoom flips the focused pane between zoomed and the normal split.
+func (m *VaultModel) toggleZoom() {
+	m.zoomed = !m.zoomed
+	m.layout()
+	if m.zoomed {
+		m.flash("zoomed · ⌃w z to restore")
 	}
-	sidebarSpan := m.sidebarW + 2
-	if m.sidebarCollapsed {
-		sidebarSpan = 0
+}
+
+// visiblePanes lists the panes the normal split shows, left to right.
+func (m VaultModel) visiblePanes() []pane {
+	ps := make([]pane, 0, 3)
+	if !m.sidebarCollapsed {
+		ps = append(ps, paneSidebar)
+	}
+	ps = append(ps, paneEditor)
+	if !m.chatCollapsed {
+		ps = append(ps, paneChat)
+	}
+	return ps
+}
+
+func (m VaultModel) paneWidth(p pane) int {
+	switch p {
+	case paneSidebar:
+		return m.sidebarW
+	case paneChat:
+		return m.chatW
+	}
+	return m.editorW
+}
+
+func (m VaultModel) paneTitle(p pane) string {
+	switch p {
+	case paneSidebar:
+		return "NOTES"
+	case paneChat:
+		if m.streaming {
+			return "CHAT · replying…"
+		}
+		return "CHAT"
 	}
 	switch {
-	case x < sidebarSpan:
-		return paneSidebar, true
-	case x < sidebarSpan+m.editorW+2 || m.chatCollapsed:
-		return paneEditor, true
-	default:
-		return paneChat, true
+	case m.studyMode:
+		return "ESSAY · " + m.currentTitle
+	case m.current != "":
+		return m.currentTitle
 	}
+	return "EDITOR"
+}
+
+// shellCols describes the visible panes for rendering and hit-testing.
+func (m VaultModel) shellCols() []shellColumn {
+	if m.solo() {
+		ps := m.visiblePanes()
+		names := make([]string, len(ps))
+		active := 0
+		for i, p := range ps {
+			names[i] = shortPaneName(p)
+			if p == m.focus {
+				active = i
+			}
+		}
+		title := soloTitle(names, active, m.paneTitle(m.focus))
+		return []shellColumn{{w: m.width - paneGutter, panes: []shellPane{{id: m.focus, title: title, h: m.contentH}}}}
+	}
+	var cols []shellColumn
+	for _, p := range m.visiblePanes() {
+		cols = append(cols, shellColumn{w: m.paneWidth(p), panes: []shellPane{{id: p, title: m.paneTitle(p), h: m.contentH}}})
+	}
+	return cols
+}
+
+func (m VaultModel) slots() []shellSlot { return shellGeometry(m.shellCols()) }
+
+// shortPaneName is a pane's tab label in the solo header.
+func shortPaneName(p pane) string {
+	switch p {
+	case paneSidebar:
+		return "TREE"
+	case paneChat:
+		return "CHAT"
+	case paneLesson:
+		return "LESSON"
+	}
+	return "EDIT"
 }
 
 func (m VaultModel) updateCmdLine(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
@@ -1164,7 +1233,7 @@ var vaultExCmds = []string{
 	"answer", "apply", "ask", "backlinks", "capture", "chat", "code", "compact", "copy", "course",
 	"discard", "discuss", "done", "edit", "essay", "explain", "export", "fold", "gen", "grade",
 	"learn", "lesson", "links", "new", "paste", "polish", "publish", "q", "quit",
-	"revise", "sidebar", "submit", "theme", "tutor", "w", "weave", "wide", "wq", "write", "yank",
+	"revise", "sidebar", "submit", "theme", "tutor", "w", "weave", "wide", "wq", "write", "yank", "zoom",
 }
 
 // runEx dispatches a vault ex-command (without the leading colon).
@@ -1193,6 +1262,9 @@ func (m VaultModel) runEx(raw string) (tea.Model, tea.Cmd) {
 		return m, vSaveOpenCmd(m.svc, path, "# "+args+"\n\n")
 	case "fold", "sidebar":
 		return m.cmdFold()
+	case "zoom":
+		m.toggleZoom()
+		return m, nil
 	case "chat":
 		return m.cmdChat()
 	case "theme":
@@ -2054,7 +2126,11 @@ func (m *VaultModel) setFocus(p pane) tea.Cmd {
 	m.editor.Blur()
 	m.chat.blur()
 	m.sidebar.focused = false
+	prev := m.focus
 	m.focus = p
+	if m.solo() && prev != p {
+		m.layout() // the shown pane follows focus
+	}
 	switch p {
 	case paneEditor:
 		return m.editor.Focus()
@@ -2148,36 +2224,36 @@ func (m *VaultModel) layout() {
 		return
 	}
 	m.cmdLine.Width = m.width - 4
-	m.contentH = m.height - 4
-	if m.contentH < 1 {
-		m.contentH = 1
-	}
-	borders := 6 // three bordered boxes, 2 columns each
-	if m.sidebarCollapsed {
-		borders -= 2
-	}
-	if m.chatCollapsed {
-		borders -= 2
-	}
-	contentW := m.width - borders
-	if contentW < 3 {
-		contentW = 3
-	}
+	// Top bar + status line, then one header row per pane.
+	m.contentH = max(1, m.height-shellChromeRows-1)
+	n := len(m.visiblePanes())
+	contentW := max(3, m.width-separatorCells(n)-n*paneGutter)
 	// The configured split is the base; :compact / :wide shift it live.
 	chatPct := clampRange(m.cfg.ChatPct(32)-m.editorBias, 15, 75)
 	m.sidebarW = 0
 	if !m.sidebarCollapsed {
-		m.sidebarW = clampMin(contentW*m.cfg.SidebarPct(22)/100, 12)
+		m.sidebarW = clampRange(contentW*m.cfg.SidebarPct(22)/100, 12, 40)
 	}
 	m.chatW = 0
 	if !m.chatCollapsed {
 		m.chatW = clampMin(contentW*chatPct/100, 16)
 	}
 	m.editorW = clampMin(contentW-m.sidebarW-m.chatW, 10)
+	if m.solo() { // the shown pane takes the whole row
+		full := m.width - paneGutter
+		switch m.focus {
+		case paneSidebar:
+			m.sidebarW = full
+		case paneChat:
+			m.chatW = full
+		default:
+			m.editorW = full
+		}
+	}
 
 	m.sidebar.setSize(m.sidebarW, m.contentH)
 	m.finderInput.Width = max(20, m.width-18)
-	reserved := 1 + len(m.essayHeaderLines(m.editorW)) + len(m.backlinkFooterLines(m.editorW))
+	reserved := len(m.essayHeaderLines(m.editorW)) + len(m.backlinkFooterLines(m.editorW))
 	m.editor.SetSize(m.editorW, max(1, m.contentH-reserved))
 	if !m.chatCollapsed {
 		m.chat.setSize(m.chatW, m.contentH)
@@ -2191,26 +2267,36 @@ func (m VaultModel) View() string {
 	if m.width < 60 || m.height < 16 {
 		return "Terminal too small — please enlarge to at least 60×16."
 	}
-	row := m.box(paneEditor, m.editorW, m.contentH, m.editorPaneView(m.editorW))
-	if !m.chatCollapsed {
-		row = lipgloss.JoinHorizontal(lipgloss.Top, row, m.box(paneChat, m.chatW, m.contentH, m.chat.view()))
-	}
-	if !m.sidebarCollapsed {
-		row = lipgloss.JoinHorizontal(lipgloss.Top, m.box(paneSidebar, m.sidebarW, m.contentH, m.sidebar.view()), row)
-	}
-	frame := lipgloss.JoinVertical(lipgloss.Left, m.titleView(), row, m.statusView())
-	frame = lipgloss.NewStyle().MaxWidth(m.width).MaxHeight(m.height).Render(frame)
 	if m.finderMode != "" {
 		return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, m.finderView())
 	}
-	return frame
+	cols := m.shellCols()
+	bodies := map[pane]string{}
+	for _, c := range cols {
+		for _, p := range c.panes {
+			switch p.id {
+			case paneSidebar:
+				bodies[p.id] = m.sidebarBody()
+			case paneEditor:
+				bodies[p.id] = m.editorPaneView(c.w)
+			case paneChat:
+				bodies[p.id] = m.chat.view()
+			}
+		}
+	}
+	frame := lipgloss.JoinVertical(lipgloss.Left,
+		m.titleView(),
+		renderShellPanes(cols, bodies, m.focus, m.contentH+1),
+		m.statusView())
+	return lipgloss.NewStyle().MaxWidth(m.width).MaxHeight(m.height).Render(frame)
 }
 
-func (m VaultModel) box(p pane, w, h int, content string) string {
-	return borderStyle(m.focus == p).
-		Width(w).Height(h).
-		MaxWidth(w + 2).MaxHeight(h + 2).
-		Render(content)
+// sidebarBody is the tree, or a pointer to what to do when the vault is empty.
+func (m VaultModel) sidebarBody() string {
+	if len(m.sidebar.items) == 0 {
+		return hintStyle.Render("Empty vault.\n\n:new <title>\n:learn <topic>")
+	}
+	return m.sidebar.view()
 }
 
 // essayHeaderLines wraps the active essay prompt to the pane width as pinned
@@ -2235,25 +2321,31 @@ func (m VaultModel) essayHeaderLines(w int) []string {
 }
 
 func (m VaultModel) editorPaneView(w int) string {
-	// Short titles only — the full essay prompt renders as pinned lines below.
-	label := "No note open"
-	if m.studyMode {
-		label = "ESSAY · " + m.currentTitle
-	} else if m.current != "" {
-		label = "NOTE · " + m.currentTitle
+	if m.current == "" && !m.studyMode && m.editor.Value() == "" {
+		return emptyNoteView()
 	}
-	if w > 0 && lipgloss.Width(label) > w-2 {
-		label = truncate(label, max(1, w-2))
-	}
-	out := editorHeader.Width(w).Render(label)
+	var lines []string
 	for _, ln := range m.essayHeaderLines(w) {
-		out += "\n" + promptHeaderStyle.MaxWidth(w).Render(ln)
+		lines = append(lines, promptHeaderStyle.MaxWidth(w).Render(ln))
 	}
-	out += "\n" + m.editor.View()
-	for _, ln := range m.backlinkFooterLines(w) {
-		out += "\n" + ln
+	lines = append(lines, m.editor.View())
+	lines = append(lines, m.backlinkFooterLines(w)...)
+	return strings.Join(lines, "\n")
+}
+
+// emptyNoteView fills the editor slot when no note is open with the ways to
+// get one, instead of a blank buffer.
+func emptyNoteView() string {
+	rows := []string{
+		"",
+		"  No note open",
+		"",
+		"  ,ff        find a note",
+		"  ,fg        search note contents",
+		"  :new       start a new note",
+		"  :learn X   have the tutor write a lesson on X",
 	}
-	return out
+	return hintStyle.Render(strings.Join(rows, "\n"))
 }
 
 func (m VaultModel) finderView() string {
@@ -2336,11 +2428,11 @@ func (m VaultModel) backlinkFooterLines(w int) []string {
 }
 
 func (m VaultModel) titleView() string {
-	t := "Meari — vault"
-	if m.svc.Offline() {
-		t += "  (offline)"
+	crumb := "vault"
+	if m.current != "" {
+		crumb += " › " + strings.ReplaceAll(strings.TrimSuffix(m.current, ".md"), "/", " › ")
 	}
-	return titleBar.Width(m.width).Render(t)
+	return topBar(m.width, crumb, aiBadge(m.svc.Offline(), m.cfg.AI.Model))
 }
 
 func (m VaultModel) statusView() string {
@@ -2365,31 +2457,35 @@ func (m VaultModel) statusView() string {
 		line := noticeStyle.Render("node:") + " " + hintStyle.Render("(a)dd · (m)ove/rename · (d)elete · any other key cancels")
 		return statusBar.Width(m.width).Render(line)
 	}
-	left := "[" + m.focusName() + "]"
+	left := ""
 	if m.pending > 0 {
-		left += " " + m.spin.View() + " " + m.loadKind
+		left = m.spin.View() + " " + m.loadKind
 	} else if m.err != nil {
-		left += " " + errStyle.Render("error: "+m.err.Error())
+		left = errStyle.Render("error: " + m.err.Error())
 	}
 	if m.notice != "" && time.Since(m.noticeAt) < noticeTTL {
-		return statusBar.Width(m.width).Render(left + "   " + noticeStyle.Render(m.notice))
+		left = strings.TrimSpace(left + "  " + noticeStyle.Render(m.notice))
 	}
-	hints := "⌃w h·l focus · : cmds · :learn <topic> · enter open · ⌃s save · ⌃c quit"
+	hints := ",ff find · :learn <topic> · ⌃w h/l pane · ⌃w z zoom · : commands"
 	switch {
 	case m.pendingEdit != "":
-		hints = noticeStyle.Render("proposed edit") + " · :apply to use it · :discard to drop it"
+		hints = noticeStyle.Render("proposed edit") + " · :apply use it · :discard drop it"
 	case m.pendingWindow:
-		hints = errStyle.Render("⌃w") + " window: h/l choose pane"
+		hints = "h/l pane · z zoom · esc cancel"
 	case m.studyMode:
-		hints = ":grade check answer · :answer see a model answer · :done finish"
+		hints = ":grade check answer · :answer model answer · :done finish"
 	case m.focus == paneSidebar:
-		hints = "j/k move · enter/click open · ,ff find · space mark · m node ops · r refresh · : cmds"
+		hints = "enter open · space mark · m add/move/delete · r refresh · ,ff find"
 	case m.focus == paneEditor:
-		hints = ",ff find · :polish/:edit AI edit · select+:ask discuss · ,n fold · ⌃s save"
+		hints = ",ff find · :polish AI edit · v + :ask discuss · ⌃s save · ⌃w z zoom"
 	case m.focus == paneChat:
-		hints = "enter send · drag to copy · ⌥o/:copy copy reply · ⌃f/⌃b scroll"
+		hints = "enter send · drag to copy · ⌥o copy reply · ⌃f/⌃b scroll"
 	}
-	return statusBar.Width(m.width).Render(left + "   " + hintStyle.Render(hints))
+	pill := strings.ToUpper(m.focusName())
+	if m.pendingWindow {
+		pill = "⌃W"
+	}
+	return statusLine(m.width, pill, left, hints)
 }
 
 func (m VaultModel) focusName() string {

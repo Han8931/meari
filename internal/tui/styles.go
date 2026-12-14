@@ -12,18 +12,10 @@ import (
 // noticeTTL is how long a status-bar notice stays visible.
 const noticeTTL = 5 * time.Second
 
-// Pane border styles. The focused pane gets a bright border; others are dim.
-// We switch only BorderForeground (not the border runes) so box widths stay
-// stable across focus changes and the layout never jumps.
+// Chrome and content styles. Pane chrome (top bar, pane headers, separators,
+// status pill) is declared below and drawn by shell.go; applyTheme repaints
+// all of it.
 var (
-	focusedBorder = lipgloss.NewStyle().
-			Border(lipgloss.RoundedBorder()).
-			BorderForeground(lipgloss.Color("39"))
-
-	blurredBorder = lipgloss.NewStyle().
-			Border(lipgloss.RoundedBorder()).
-			BorderForeground(lipgloss.Color("240"))
-
 	titleBar = lipgloss.NewStyle().
 			Bold(true).
 			Foreground(lipgloss.Color("231")).
@@ -35,10 +27,17 @@ var (
 			Background(lipgloss.Color("236")).
 			Padding(0, 1)
 
-	editorHeader = lipgloss.NewStyle().
-			Foreground(lipgloss.Color("231")).
-			Background(lipgloss.Color("238")).
-			Padding(0, 1)
+	// Shell chrome (see shell.go): a calm top bar, borderless panes split by a
+	// dim rule, and a one-row header per pane that fills with the accent color
+	// when the pane has focus.
+	topBarStyle    = lipgloss.NewStyle().Background(lipgloss.Color("235")).Padding(0, 1)
+	topBarBrand    = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("39")).Background(lipgloss.Color("235"))
+	topBarCrumb    = lipgloss.NewStyle().Foreground(lipgloss.Color("250")).Background(lipgloss.Color("235"))
+	aiOnStyle      = lipgloss.NewStyle().Foreground(lipgloss.Color("42")).Background(lipgloss.Color("235"))
+	paneSeparator  = lipgloss.NewStyle().Foreground(lipgloss.Color("238"))
+	paneTitleFocus = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("232")).Background(lipgloss.Color("39")).Padding(0, 1)
+	paneTitleBlur  = lipgloss.NewStyle().Foreground(lipgloss.Color("246")).Background(lipgloss.Color("236")).Padding(0, 1)
+	statusPill     = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("232")).Background(lipgloss.Color("39"))
 
 	hintStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("244"))
 	errStyle  = lipgloss.NewStyle().Foreground(lipgloss.Color("203")).Bold(true)
@@ -138,15 +137,6 @@ var (
 	chatOkStyle         = lipgloss.NewStyle().Foreground(doneColor).Bold(true)             // match the sidebar "done" green
 	chatFailStyle       = lipgloss.NewStyle().Foreground(lipgloss.Color("210")).Bold(true) // soft red, easier on the eyes than 203
 )
-
-// borderStyle returns the focused or blurred border depending on whether the
-// pane is the active one.
-func borderStyle(active bool) lipgloss.Style {
-	if active {
-		return focusedBorder
-	}
-	return blurredBorder
-}
 
 func enableTUIColor() {
 	normalizeRuneWidth()
