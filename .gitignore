@@ -16,3 +16,4 @@
 /gui/frontend/node_modules/
 /gui/frontend/dist/*
 !/gui/frontend/dist/index.html
+__pycache__/
