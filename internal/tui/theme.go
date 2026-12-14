@@ -170,6 +170,8 @@ func applyTheme(name string) bool {
 	paneSeparator = lipgloss.NewStyle().Foreground(c(t.borderDim))
 	paneTitleFocus = lipgloss.NewStyle().Bold(true).Foreground(c(t.badgeFg)).Background(c(t.border)).Padding(0, 1)
 	paneTitleBlur = lipgloss.NewStyle().Foreground(c(t.hint)).Background(c(t.headerBg)).Padding(0, 1)
+	sectionTabActive = lipgloss.NewStyle().Bold(true).Foreground(c(t.badgeFg)).Background(c(t.border))
+	sectionTabIdle = lipgloss.NewStyle().Foreground(c(t.hint)).Background(c(t.headerBg))
 	statusPill = lipgloss.NewStyle().Bold(true).Foreground(c(t.badgeFg)).Background(c(t.border))
 	hintStyle = lipgloss.NewStyle().Foreground(c(t.hint))
 	errStyle = lipgloss.NewStyle().Foreground(c(t.errFg)).Bold(true)

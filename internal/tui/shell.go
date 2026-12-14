@@ -194,7 +194,7 @@ func soloTitle(names []string, active int, detail string) string {
 // isPaneKind reports whether a pane title is just its generic kind name.
 func isPaneKind(s string) bool {
 	switch s {
-	case "NOTES", "CHAT", "EDITOR", "COURSE", "CHALLENGES":
+	case "FILES", "CHAT", "EDITOR", "COURSE", "CHALLENGES":
 		return true
 	}
 	return false
@@ -218,10 +218,15 @@ func paneTabs(names []string, active int) string {
 	return b.String()
 }
 
-// topBar renders the shell's first row: the app name, a breadcrumb, and a
-// right-aligned status cluster (AI state, mode…). right may be "".
-func topBar(width int, crumb, right string) string {
+// topBar renders the shell's first row: the app name, the section tabs (when
+// running inside App; see sectionTabsX for their fixed position), a
+// breadcrumb, and a right-aligned status cluster (AI state, mode…). tabs and
+// right may be "".
+func topBar(width int, tabs, crumb, right string) string {
 	left := topBarBrand.Render("meari")
+	if tabs != "" {
+		left += topBarCrumb.Render("  ") + tabs
+	}
 	if crumb != "" {
 		left += topBarCrumb.Render("  " + crumb)
 	}

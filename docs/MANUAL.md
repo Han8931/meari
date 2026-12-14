@@ -35,8 +35,14 @@ go build -o meari .
 
 The two vault front-ends — terminal (`-vault`) and the desktop app (`gui/`) — are driven
 by the same core over the same vault directory, so a note created in one shows up in the
-other. `:vault` / `:tutor` switch between the two TUIs without quitting; the process
-stays up and your session resumes.
+other.
+
+In the terminal, notes and courses are two sections of one app: the **NOTES** and
+**COURSES** tabs in the top bar. Switch with `Ctrl-T`, a click on a tab, or `:vault` /
+`:tutor`. Switching is instant and each section keeps its state — the open note, cursor
+and chat on one side, the course position and draft on the other — and a reply or
+course build that is still running keeps landing in its own section while you are in
+the other.
 
 ## Configuration
 
@@ -216,8 +222,8 @@ directory path, so nothing personal leaks on screen.)
   open note (see [Courses](#courses-course--revise))
 - `:export` — write the current chat transcript to `exports/chat-<note>-<time>.md`
   in the app directory (works in the tutor too)
-- `:tutor` — hand off to the coding tutor without quitting (the coding TUI's `:vault`
-  comes back); the process stays up and your curriculum session resumes
+- `:tutor` (or `Ctrl-T`) — switch to the COURSES section; `Ctrl-T` / `:vault` comes back
+  to this note exactly as you left it
 
 ### Markdown highlighting
 
@@ -340,8 +346,8 @@ table, so they are always complete.
   `:submit` grades it); code topics keep the three-pane screen. Config default:
   `ui.view`.
 - `:export` — write the chat transcript to `exports/` in the app directory.
-- `:vault` — switch to the notes vault (the `meari -vault` UI) without quitting; `:tutor`
-  from there switches back, and your coding session resumes where you left off.
+- `:vault` (or `Ctrl-T`) — switch to the NOTES section; `Ctrl-T` / `:tutor` from there
+  switches back, and your course session is exactly where you left it.
 - `:progress` — progress summary (completion bars + activity).
 - `:clear` — clear the chat transcript. `:clear progress` / `:clear drafts` wipe saved
   history / drafts (each confirms first).

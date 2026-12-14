@@ -125,13 +125,13 @@ func runTUI() error {
 	deps.Topic = *topicFlag
 	// -tutor skips the wizard straight into the curriculum (a bare `meari`
 	// keeps it for first-time setup); the vault entry also primes the
-	// curriculum so :tutor hands off to a resumed session.
+	// curriculum so switching to COURSES resumes the session.
 	deps.Curriculum = *tutorFlag || *vaultFlag
 	start := tui.SwitchToTutor
 	if *vaultFlag {
 		start = tui.SwitchToVault
 	}
-	return runShell(start, deps, svc, cfg)
+	return tui.RunApp(start, deps, svc, cfg)
 }
 
 // buildDeps constructs the shared engine both TUIs use — the tutor, draft store,
@@ -168,39 +168,6 @@ func buildDeps(cfg config.Config, base, cfgPath string) (tui.Deps, *core.Service
 		BaseDir:    base,
 	}
 	return deps, svc, nil
-}
-
-// runShell runs the coding tutor and the vault TUIs in one process. It starts in
-// `start` mode and, each time a TUI exits, either quits or hands off to the other
-// (when the user typed :vault / :tutor), so they feel like one app. The tutor's
-// session (topic/curriculum) is carried back so re-entry skips the setup wizard.
-func runShell(start tui.SwitchTarget, deps tui.Deps, svc *core.Service, cfg config.Config) error {
-	mode := start
-	for {
-		switch mode {
-		case tui.SwitchToTutor:
-			out, err := tui.Run(deps)
-			if err != nil {
-				return err
-			}
-			if out.Target != tui.SwitchToVault {
-				return nil
-			}
-			deps.Topic, deps.Curriculum = out.Topic, out.Curriculum
-			mode = tui.SwitchToVault
-		case tui.SwitchToVault:
-			out, err := tui.RunVault(svc, cfg)
-			if err != nil {
-				return err
-			}
-			if out.Target != tui.SwitchToTutor {
-				return nil
-			}
-			mode = tui.SwitchToTutor
-		default:
-			return nil
-		}
-	}
 }
 
 // runCheck diagnoses the AI provider connection: resolved settings, whether the

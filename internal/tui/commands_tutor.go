@@ -22,7 +22,7 @@ func init() {
 				m.overlay = overlayProgress
 				return m, nil
 			}},
-		{name: "vault", aliases: []string{"notes"}, group: "Course", desc: "switch to your notes vault",
+		{name: "vault", aliases: []string{"notes"}, group: "Course", desc: "switch to NOTES (⌃t)",
 			run: func(m Model, _ string, _ []string) (tea.Model, tea.Cmd) {
 				m.exit = SwitchToVault
 				return m, m.quit() // saves the draft, then the shell loop opens the vault
@@ -112,6 +112,7 @@ func init() {
 var tutorKeySections = []helpSection{
 	{"Keys", [][2]string{
 		{"⌃p", "command palette (search every command)"},
+		{"⌃t", "switch to NOTES (or click the tab)"},
 		{":", "type a command (Tab completes)"},
 		{"⌃w h / l", "move focus between panes"},
 		{"⌃w z", "zoom the focused pane / restore"},

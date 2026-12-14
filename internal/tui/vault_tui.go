@@ -146,6 +146,9 @@ type VaultModel struct {
 	palette paletteModel
 	help    helpModel
 
+	// inApp is set when the screen runs inside App (top-bar section tabs).
+	inApp bool
+
 	// Chat drag-selection state: a left press on the chat anchors a selection;
 	// motion with the button held sweeps it out (Alt-C copies).
 	dragChat bool
@@ -181,22 +184,6 @@ type finderResult struct {
 	path    string
 	title   string
 	context string
-}
-
-// RunVault constructs and runs the vault terminal UI over svc. The Outcome tells
-// the shell loop (main.runShell) whether to quit or hand off to the coding TUI.
-func RunVault(svc *core.Service, cfg config.Config) (Outcome, error) {
-	enableTUIColor()
-	loadTheme(cfg.DataDir)
-	m := newVaultModel(svc, cfg)
-	p := tea.NewProgram(m, tea.WithAltScreen(), tea.WithMouseCellMotion())
-	final, err := p.Run()
-	out := Outcome{}
-	if fm, ok := final.(VaultModel); ok {
-		fm.persistChats() // transcripts survive :q, Ctrl-C, and :tutor alike
-		out = Outcome{Target: fm.exit}
-	}
-	return out, err
 }
 
 func newVaultModel(svc *core.Service, cfg config.Config) VaultModel {
@@ -887,7 +874,7 @@ func (m VaultModel) paneWidth(p pane) int {
 func (m VaultModel) paneTitle(p pane) string {
 	switch p {
 	case paneSidebar:
-		return "NOTES"
+		return "FILES"
 	case paneChat:
 		if m.streaming {
 			return "CHAT · replying…"
@@ -2355,7 +2342,11 @@ func (m VaultModel) titleView() string {
 	if m.current != "" {
 		crumb += " › " + strings.ReplaceAll(strings.TrimSuffix(m.current, ".md"), "/", " › ")
 	}
-	return topBar(m.width, crumb, aiBadge(m.svc.Offline(), m.cfg.AI.Model))
+	tabs := ""
+	if m.inApp {
+		tabs = renderSectionTabs(SwitchToVault)
+	}
+	return topBar(m.width, tabs, crumb, aiBadge(m.svc.Offline(), m.cfg.AI.Model))
 }
 
 func (m VaultModel) statusView() string {

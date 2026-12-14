@@ -107,7 +107,7 @@ model = "llama3.1"
 | `:polish` · `:edit make this tighter` | 🪄 an AI rewrite of the note (or selection), to review then `:apply` |
 | `:ask is this rigorous?` | 💬 a chat about the text you selected, grounded in it |
 | `:essay` → `:grade` | 🧠 an essay prompt on the open note, then a scored critique |
-| `:course` | 🎓 a full course built from the open note (`:tutor` → `:topic` to take it) |
+| `:course` | 🎓 a full course built from the open note (`Ctrl-T` → `:topic` to take it) |
 | `:revise make it harder` | 🔧 the same course, rebuilt around your feedback |
 | `:publish` | 🎁 a shareable copy of the course, ready for `git push` |
 

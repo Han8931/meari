@@ -96,7 +96,7 @@ func init() {
 			run: func(m M, a string, _ []string) (tea.Model, tea.Cmd) { return m.cmdRevise(a) }},
 		{name: "publish", args: "[dir]", group: "Courses", desc: "export the open course as a shareable folder",
 			run: func(m M, a string, _ []string) (tea.Model, tea.Cmd) { return m.cmdPublish(a) }},
-		{name: "tutor", aliases: []string{"code"}, group: "Courses", desc: "switch to the tutor to take a course",
+		{name: "tutor", aliases: []string{"code"}, group: "Courses", desc: "switch to COURSES to take a course (⌃t)",
 			run: func(m M, _ string, _ []string) (tea.Model, tea.Cmd) {
 				m.exit = SwitchToTutor
 				return m, tea.Quit // the shell loop opens the coding TUI
@@ -163,6 +163,7 @@ func init() {
 var vaultKeySections = []helpSection{
 	{"Keys", [][2]string{
 		{"⌃p", "command palette (search every command)"},
+		{"⌃t", "switch to COURSES (or click the tab)"},
 		{":", "type a command (Tab completes)"},
 		{",ff · ,fg", "find a note · search note contents"},
 		{"⌃w h / l", "move focus between panes"},

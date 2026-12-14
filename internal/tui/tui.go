@@ -200,6 +200,9 @@ type Model struct {
 	palette paletteModel
 	help    helpModel
 
+	// inApp is set when the screen runs inside App (top-bar section tabs).
+	inApp bool
+
 	// Chat drag-selection state: a left press on the chat anchors a selection;
 	// motion with the button held sweeps it out (Alt-C copies).
 	dragChat bool
@@ -278,9 +281,8 @@ type Model struct {
 	editorH int
 }
 
-// Run constructs the model and runs the full-screen program.
-// SwitchTarget is how a TUI tells the shell loop (main.runShell) what to do when
-// it exits: quit the process, or hand off to the other TUI.
+// SwitchTarget names a screen of App: a screen sets its exit field to ask App
+// to switch to the other one when it returns tea.Quit; StayQuit means quit.
 type SwitchTarget int
 
 const (
@@ -288,34 +290,6 @@ const (
 	SwitchToVault
 	SwitchToTutor
 )
-
-// Outcome is returned by Run/RunVault: where to go next, plus enough of the
-// tutor's session (Topic/Curriculum) to resume it without the setup wizard.
-type Outcome struct {
-	Target     SwitchTarget
-	Topic      string
-	Curriculum bool
-}
-
-func Run(d Deps) (Outcome, error) {
-	enableTUIColor()
-	loadTheme(d.Cfg.DataDir)
-	m := newModel(d)
-	p := tea.NewProgram(m, tea.WithAltScreen(), tea.WithMouseCellMotion())
-	final, err := p.Run()
-	out := Outcome{}
-	if fm, ok := final.(Model); ok {
-		// A curriculum session resumes via Curriculum (which restores the exact
-		// topic from saved progress); only a custom-topic session resumes via
-		// Topic. In curriculum mode fm.topic holds the current challenge title,
-		// so it must NOT be used as a resume topic.
-		out = Outcome{Target: fm.exit, Curriculum: fm.curriculum}
-		if !fm.curriculum {
-			out.Topic = fm.topic
-		}
-	}
-	return out, err
-}
 
 func newModel(d Deps) Model {
 	curID := new(string)
@@ -2670,11 +2644,16 @@ func (m *Model) nextChallenge() tea.Cmd {
 }
 
 func (m *Model) quit() tea.Cmd {
+	m.saveState()
+	return tea.Quit
+}
+
+// saveState writes the open draft and the progress file.
+func (m Model) saveState() {
 	if m.current.ID != "" {
 		_ = m.deps.Store.Save(m.current.ID, m.editor.Value())
 	}
 	_ = m.deps.Progress.Save()
-	return tea.Quit
 }
 
 // configReloadMsg is delivered after the external config editor exits.
@@ -3236,9 +3215,14 @@ func (m Model) dashboardView() string {
 	}
 	body += "\n\n\n" + strings.Join(rows, "\n")
 
-	head := titleBar.Width(m.width).Render("Meari — 메아리")
+	tabs := ""
 	hints := "↑/↓ or j/k move · enter choose · q / esc quit"
-	foot := statusBar.Width(m.width).Render(hintStyle.Render(hints))
+	if m.inApp {
+		tabs = renderSectionTabs(SwitchToTutor)
+		hints = "↑/↓ or j/k move · enter choose · ⌃t notes · q / esc quit"
+	}
+	head := topBar(m.width, tabs, "메아리", aiBadge(m.deps.Tutor.Offline(), m.deps.Cfg.AI.Model))
+	foot := statusLine(m.width, "HOME", "", hints)
 	mid := lipgloss.Place(m.width, m.height-2, lipgloss.Center, lipgloss.Center, body)
 	return head + "\n" + mid + "\n" + foot
 }
@@ -3393,7 +3377,11 @@ func (m Model) titleView() string {
 	if _, _, ok := m.checkButtonBounds(); ok {
 		right += "  " + checkButton.Render(checkButtonText)
 	}
-	return topBar(m.width, crumb, right)
+	tabs := ""
+	if m.inApp {
+		tabs = renderSectionTabs(SwitchToTutor)
+	}
+	return topBar(m.width, tabs, crumb, right)
 }
 
 // checkButtonBounds returns the half-open screen-column range [x0, x1) on row 0

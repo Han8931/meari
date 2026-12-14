@@ -30,14 +30,16 @@ var (
 	// Shell chrome (see shell.go): a calm top bar, borderless panes split by a
 	// dim rule, and a one-row header per pane that fills with the accent color
 	// when the pane has focus.
-	topBarStyle    = lipgloss.NewStyle().Background(lipgloss.Color("235")).Padding(0, 1)
-	topBarBrand    = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("39")).Background(lipgloss.Color("235"))
-	topBarCrumb    = lipgloss.NewStyle().Foreground(lipgloss.Color("250")).Background(lipgloss.Color("235"))
-	aiOnStyle      = lipgloss.NewStyle().Foreground(lipgloss.Color("42")).Background(lipgloss.Color("235"))
-	paneSeparator  = lipgloss.NewStyle().Foreground(lipgloss.Color("238"))
-	paneTitleFocus = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("232")).Background(lipgloss.Color("39")).Padding(0, 1)
-	paneTitleBlur  = lipgloss.NewStyle().Foreground(lipgloss.Color("246")).Background(lipgloss.Color("236")).Padding(0, 1)
-	statusPill     = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("232")).Background(lipgloss.Color("39"))
+	topBarStyle      = lipgloss.NewStyle().Background(lipgloss.Color("235")).Padding(0, 1)
+	topBarBrand      = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("39")).Background(lipgloss.Color("235"))
+	topBarCrumb      = lipgloss.NewStyle().Foreground(lipgloss.Color("250")).Background(lipgloss.Color("235"))
+	aiOnStyle        = lipgloss.NewStyle().Foreground(lipgloss.Color("42")).Background(lipgloss.Color("235"))
+	paneSeparator    = lipgloss.NewStyle().Foreground(lipgloss.Color("238"))
+	paneTitleFocus   = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("232")).Background(lipgloss.Color("39")).Padding(0, 1)
+	paneTitleBlur    = lipgloss.NewStyle().Foreground(lipgloss.Color("246")).Background(lipgloss.Color("236")).Padding(0, 1)
+	sectionTabActive = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("232")).Background(lipgloss.Color("39"))
+	sectionTabIdle   = lipgloss.NewStyle().Foreground(lipgloss.Color("246")).Background(lipgloss.Color("237"))
+	statusPill       = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("232")).Background(lipgloss.Color("39"))
 
 	hintStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("244"))
 	errStyle  = lipgloss.NewStyle().Foreground(lipgloss.Color("203")).Bold(true)
