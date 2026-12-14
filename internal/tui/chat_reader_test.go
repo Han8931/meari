@@ -23,9 +23,8 @@ func TestReaderVisualYank(t *testing.T) {
 	c.focused = true
 	c.setSize(40, 8)
 	c.setLesson("alpha beta gamma")
-	// contentLines: 0 = " lesson " badge, 1 = the body line. Put the cursor on
-	// the body's first character.
-	c.curLine, c.curCol = 1, 0
+	// The document view has no badge: line 0 is the body, after the margin.
+	c.curLine, c.curCol = 0, strings.Index(c.lineText(0), "alpha")
 
 	c, _ = c.Update(rkey("v"))
 	if !c.docVisual {
@@ -50,7 +49,7 @@ func TestWikilinkAtCursor(t *testing.T) {
 	c := newLessonPane()
 	c.setSize(60, 8)
 	c.setLesson("see [[Ownership & Moves|ownership]] for more")
-	body := 1 // contentLines[1] is the body
+	body := 0 // the document view starts with the body
 
 	// Locate the "[[" so we can land the cursor inside the link.
 	line := c.lineText(body)
@@ -65,8 +64,8 @@ func TestWikilinkAtCursor(t *testing.T) {
 		t.Fatalf("wikilinkAtCursor = %q ok=%v, want %q", got, ok, "Ownership & Moves")
 	}
 
-	// Off the link (column 0 = "s" of "see") there is nothing to follow.
-	c.curCol = 0
+	// Off the link (on the "s" of "see") there is nothing to follow.
+	c.curCol = strings.Index(line, "see")
 	if _, ok := c.wikilinkAtCursor(); ok {
 		t.Fatal("cursor off a link should report no target")
 	}
@@ -77,7 +76,7 @@ func TestReaderSearch(t *testing.T) {
 	c := newLessonPane()
 	c.focused = true
 	c.setSize(40, 6)
-	c.setLesson("apple\nbanana\napricot\ncherry")
+	c.setLesson("apple\n\nbanana\n\napricot\n\ncherry") // one paragraph each
 
 	if !c.search("ap", true) {
 		t.Fatal("search should find the first 'ap'")
@@ -203,7 +202,7 @@ func TestReaderCounts(t *testing.T) {
 	c := newLessonPane()
 	c.focused = true
 	c.setSize(40, 10)
-	c.setLesson("l0\nl1\nl2\nl3\nl4\nl5")
+	c.setLesson("- l0\n- l1\n- l2\n- l3\n- l4\n- l5") // one list item per line
 	c.curLine, c.curCol = 0, 0
 	c, _ = c.Update(rkey("3"))
 	c, _ = c.Update(rkey("j"))
@@ -224,22 +223,23 @@ func TestReaderCharFind(t *testing.T) {
 	c.focused = true
 	c.setSize(60, 6)
 	c.setLesson("alpha.beta.gamma")
-	body := 1 // contentLines[1] is the body
-	c.curLine, c.curCol = body, 0
+	body := 0                                     // the document view starts with the body
+	x := strings.Index(c.lineText(body), "alpha") // after the reading margin
+	c.curLine, c.curCol = body, x
 
 	c, _ = c.Update(rkey("f"))
 	c, _ = c.Update(rkey("."))
-	if c.curCol != 5 { // first '.' after "alpha"
-		t.Fatalf("f. should land on the first dot (col 5), got %d", c.curCol)
+	if c.curCol != x+5 { // first '.' after "alpha"
+		t.Fatalf("f. should land on the first dot (col %d), got %d", x+5, c.curCol)
 	}
 	c, _ = c.Update(rkey(";")) // repeat: next '.'
-	if c.curCol != 10 {
-		t.Fatalf("; should advance to the next dot (col 10), got %d", c.curCol)
+	if c.curCol != x+10 {
+		t.Fatalf("; should advance to the next dot (col %d), got %d", x+10, c.curCol)
 	}
 	c, _ = c.Update(rkey("F")) // backward
 	c, _ = c.Update(rkey("."))
-	if c.curCol != 5 {
-		t.Fatalf("F. should go back to col 5, got %d", c.curCol)
+	if c.curCol != x+5 {
+		t.Fatalf("F. should go back to col %d, got %d", x+5, c.curCol)
 	}
 }
 

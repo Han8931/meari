@@ -215,6 +215,21 @@ func applyTheme(name string) bool {
 	chatOkStyle = lipgloss.NewStyle().Foreground(doneColor).Bold(true)
 	chatFailStyle = lipgloss.NewStyle().Foreground(c(t.fail)).Bold(true)
 
+	readH1 = lipgloss.NewStyle().Bold(true).Foreground(c(t.border))
+	readH2 = lipgloss.NewStyle().Bold(true).Foreground(c(t.user))
+	readH3 = lipgloss.NewStyle().Bold(true).Foreground(c(t.tutor))
+	readRule = lipgloss.NewStyle().Foreground(c(t.rule))
+	readBullet = lipgloss.NewStyle().Foreground(c(t.border))
+	readQuoteBar = lipgloss.NewStyle().Foreground(c(t.lesson))
+	readQuoteText = lipgloss.NewStyle().Foreground(c(t.text))
+	readCode = lipgloss.NewStyle().Foreground(c(t.quiz))
+	readCodeLabel = lipgloss.NewStyle().Foreground(c(t.hint)).Italic(true)
+	readCodeBGSeq = bgSeq(t.codeBg)
+	readWikilink = lipgloss.NewStyle().Foreground(c(t.tutor)).Underline(true)
+	readLink = lipgloss.NewStyle().Foreground(c(t.tutor)).Underline(true)
+	readBold = lipgloss.NewStyle().Bold(true).Foreground(c(t.selFg))
+	readBoldItalic = lipgloss.NewStyle().Bold(true).Italic(true).Foreground(c(t.selFg))
+
 	currentThemeName = name
 	return true
 }

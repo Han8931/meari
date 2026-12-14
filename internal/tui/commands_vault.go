@@ -35,6 +35,8 @@ func init() {
 				m.chat.append(roleSystem, "▶ generating a lesson on "+a+"…")
 				return m, vGenCmd(m.svc, a)
 			}},
+		{name: "read", aliases: []string{"preview"}, group: "Notes", desc: "read the note typeset (i or esc to edit)",
+			run: func(m M, _ string, _ []string) (tea.Model, tea.Cmd) { return m.cmdRead() }},
 		{name: "write", aliases: []string{"w", "submit"}, group: "Notes", desc: "save the note (grades, while studying)",
 			run: func(m M, _ string, _ []string) (tea.Model, tea.Cmd) { return m.submitEditor() }},
 		{name: "backlinks", aliases: []string{"links"}, group: "Notes", desc: "show/hide the linked-mentions panel",

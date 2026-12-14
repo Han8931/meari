@@ -205,6 +205,22 @@ func (s *Service) GenerateLesson(ctx context.Context, request string) (NoteMeta,
 // Backlinks returns the notes whose body links (via [[wikilink]]) to the note at
 // path. Currently an in-memory scan of the vault; a SQLite index will back this
 // later without changing the signature.
+// ResolveLink finds the note a [[wikilink]] target names — by title, id, or
+// file stem, case-insensitively — preferring the learner's own notes over
+// course material. ok is false when nothing matches.
+func (s *Service) ResolveLink(target string) (path string, ok bool) {
+	notes, err := s.allNotes()
+	if err != nil {
+		return "", false
+	}
+	for _, n := range notes { // own notes come first in allNotes
+		if linkMatches(target, n2target(n)) {
+			return n.RelPath, true
+		}
+	}
+	return "", false
+}
+
 func (s *Service) Backlinks(path string) ([]NoteMeta, error) {
 	target, err := s.readNote(path)
 	if err != nil {

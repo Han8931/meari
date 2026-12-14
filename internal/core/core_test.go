@@ -193,3 +193,22 @@ func TestRecentNotesNewestFirstOwnNotesOnly(t *testing.T) {
 		t.Fatalf("want b.md, a.md newest first, got %+v", got)
 	}
 }
+
+func TestResolveLinkByTitleAndStem(t *testing.T) {
+	v, err := vault.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := New(v, nil)
+	if _, err := s.SaveNote("math/lim.md", "# Limits & Continuity\n\nbody\n"); err != nil {
+		t.Fatal(err)
+	}
+	for _, target := range []string{"limits & continuity", "lim"} { // title, file stem
+		if p, ok := s.ResolveLink(target); !ok || p != "math/lim.md" {
+			t.Fatalf("ResolveLink(%q) = %q, %v", target, p, ok)
+		}
+	}
+	if _, ok := s.ResolveLink("nope"); ok {
+		t.Fatal("unknown target should not resolve")
+	}
+}

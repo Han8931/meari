@@ -182,6 +182,10 @@ directory path, so nothing personal leaks on screen.)
 - `:help` (or `?` in the notes tree) — the full command and key reference, scrollable
 - `:learn <topic>` — generate an AI lesson note (e.g. `:learn the french revolution`)
 - `:new <title>` — create a blank note
+- `:read` (alias `:preview`) — read the open note typeset: markdown markers hidden,
+  headings, lists, callouts and shaded code panels, prose held to a comfortable
+  width. `/` search, `v`/`y` select and copy, `gd` follow a `[[link]]`, `{`/`}` jump
+  paragraphs; `i` or `Esc` goes back to editing. Course lessons always render this way.
 - `:polish` / `:edit <instruction>` — AI-edit the open note. `:polish` does a light
   copy-edit (grammar, clarity, flow; meaning and structure kept); `:edit make this more
   concise` takes any instruction. The proposed rewrite **streams into the chat for you to

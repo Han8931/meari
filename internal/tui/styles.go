@@ -12,6 +12,26 @@ import (
 // noticeTTL is how long a status-bar notice stays visible.
 const noticeTTL = 5 * time.Second
 
+// Reading styles (reader.go): the lesson pane and the vault's :read mode.
+// applyTheme repaints them from the palette.
+var (
+	readH1         = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("81"))
+	readH2         = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("75"))
+	readH3         = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("110"))
+	readRule       = lipgloss.NewStyle().Foreground(lipgloss.Color("240"))
+	readBullet     = lipgloss.NewStyle().Foreground(lipgloss.Color("75"))
+	readQuoteBar   = lipgloss.NewStyle().Foreground(lipgloss.Color("222"))
+	readQuoteText  = lipgloss.NewStyle().Foreground(lipgloss.Color("187"))
+	readCode       = lipgloss.NewStyle().Foreground(lipgloss.Color("215"))
+	readCodeLabel  = lipgloss.NewStyle().Foreground(lipgloss.Color("244")).Italic(true)
+	readCodeBGSeq  = "\x1b[48;5;236m"
+	readWikilink   = lipgloss.NewStyle().Foreground(lipgloss.Color("79")).Underline(true)
+	readLink       = lipgloss.NewStyle().Foreground(lipgloss.Color("79")).Underline(true)
+	readItalic     = lipgloss.NewStyle().Italic(true)
+	readBold       = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("231"))
+	readBoldItalic = lipgloss.NewStyle().Bold(true).Italic(true).Foreground(lipgloss.Color("231"))
+)
+
 // Chrome and content styles. Pane chrome (top bar, pane headers, separators,
 // status pill) is declared below and drawn by shell.go; applyTheme repaints
 // all of it.

@@ -427,6 +427,9 @@ func (c chatModel) renderBlock(blk chatBlock) string {
 	case roleTutor:
 		return chatTutorBadge.Render(" meari ") + "\n" + c.renderRichBody(blk.text)
 	case roleLesson:
+		if c.noInput { // the document pane: typeset for reading, no badge
+			return renderDocument(blk.text, w, c.codeLang)
+		}
 		return chatLessonBadge.Render(" lesson ") + "\n" + c.renderRichBody(blk.text)
 	case roleQuiz:
 		return chatQuizBadge.Render(" quiz ") + "\n" + c.renderRichBody(blk.text)
@@ -741,6 +744,16 @@ func (c *chatModel) setLesson(text string) {
 	c.blocks = []chatBlock{{role: roleLesson, text: strings.TrimRight(text, "\n")}}
 	c.reflow()
 	c.vp.GotoTop()
+}
+
+// setDocument replaces the document view's text but keeps the reader where
+// it was (scroll, cursor) — for re-rendering the same note after an edit.
+func (c *chatModel) setDocument(text string) {
+	y, line, col := c.vp.YOffset, c.curLine, c.curCol
+	c.blocks = []chatBlock{{role: roleLesson, text: strings.TrimRight(text, "\n")}}
+	c.reflow()
+	c.vp.SetYOffset(y)
+	c.curLine, c.curCol = min(line, max(0, len(c.contentLines)-1)), col
 }
 
 // inNormal reports whether the input sits in Normal mode (the parent routes

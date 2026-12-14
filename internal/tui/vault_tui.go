@@ -149,6 +149,15 @@ type VaultModel struct {
 	// inApp is set when the screen runs inside App (top-bar section tabs).
 	inApp bool
 
+	// reading shows the open note typeset (reader.go) instead of the raw
+	// editor (:read; i or esc returns to editing). readerSrc/readerPath are
+	// what the reader last rendered, so Update re-renders only on change.
+	reading    bool
+	reader     chatModel
+	readerSrc  string
+	readerPath string
+	dragReader bool
+
 	// Chat drag-selection state: a left press on the chat anchors a selection;
 	// motion with the button held sweeps it out (Alt-C copies).
 	dragChat bool
@@ -226,6 +235,7 @@ func newVaultModel(svc *core.Service, cfg config.Config) VaultModel {
 	fi.Prompt = "› "
 	m.finderInput = fi
 	m.palette = newPalette()
+	m.reader = newLessonPane()
 
 	if m.sidebarCollapsed {
 		m.focus = paneEditor
@@ -240,7 +250,26 @@ func (m VaultModel) Init() tea.Cmd {
 	return tea.Batch(m.spin.Tick, vListCmd(m.svc))
 }
 
+// Update runs one message through the vault, then keeps the :read view in
+// step with the note buffer (an applied edit, a reopened note, an undo).
 func (m VaultModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	tm, cmd := m.update(msg)
+	vm, ok := tm.(VaultModel)
+	if !ok {
+		return tm, cmd
+	}
+	if vm.reading {
+		if vm.current == "" || vm.studyMode {
+			vm.reading = false
+			vm.layout()
+		} else if src := vm.editor.Value(); src != vm.readerSrc || vm.current != vm.readerPath {
+			vm.refreshReader(vm.current == vm.readerPath)
+		}
+	}
+	return vm, cmd
+}
+
+func (m VaultModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
@@ -590,6 +619,9 @@ func (m VaultModel) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case paneEditor:
+		if m.reading {
+			return m.updateReader(msg, leader)
+		}
 		// Leader chord ",n" folds the sidebar — but only in Vim Normal mode, so
 		// it never disturbs typing or a pending multi-key Vim command.
 		if leader {
@@ -746,6 +778,11 @@ func (m VaultModel) handleMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 				m.sidebar.move(-1)
 			}
 		case paneEditor:
+			if m.reading {
+				var cmd tea.Cmd
+				m.reader, cmd = m.reader.Update(msg)
+				return m, cmd
+			}
 			tm, cmd := m.editor.Update(msg)
 			m.editor = tm.(editor.Model)
 			return m, cmd
@@ -776,13 +813,20 @@ func (m VaultModel) handleMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 				return m, nil
 			}
 			m.chat.clearSelect()
-			m.dragChat, m.dragEditor = false, false
+			m.reader.clearSelect()
+			m.dragChat, m.dragEditor, m.dragReader = false, false, false
 			switch p {
 			case paneChat:
 				m.dragChat = true
 				lx, ly := m.chatLocal(msg.X, msg.Y)
 				m.chat.startSelect(lx, ly)
 			case paneEditor:
+				if m.reading {
+					m.dragReader = true
+					lx, ly := m.readerLocal(msg.X, msg.Y)
+					m.reader.startSelect(lx, ly)
+					break
+				}
 				lx, ly := m.editorLocal(msg.X, msg.Y)
 				m.dragEditor = m.editor.MouseSelectStart(lx, ly)
 			}
@@ -793,6 +837,11 @@ func (m VaultModel) handleMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 			if m.dragChat {
 				lx, ly := m.chatLocal(msg.X, msg.Y)
 				m.chat.dragSelect(lx, ly)
+				return m, nil
+			}
+			if m.dragReader {
+				lx, ly := m.readerLocal(msg.X, msg.Y)
+				m.reader.dragSelect(lx, ly)
 				return m, nil
 			}
 			if m.dragEditor {
@@ -810,7 +859,10 @@ func (m VaultModel) handleMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 				m.flash(fmt.Sprintf("✓ copied selection (%d chars)", len([]rune(text))))
 			}
 		}
-		m.dragChat, m.dragEditor = false, false
+		if m.dragReader && m.reader.sel.active {
+			m.flash(copySelection(&m.reader))
+		}
+		m.dragChat, m.dragEditor, m.dragReader = false, false, false
 	}
 	return m, nil
 }
@@ -827,6 +879,12 @@ func (m VaultModel) chatLocal(x, y int) (int, int) {
 func (m VaultModel) editorLocal(x, y int) (int, int) {
 	sl, _ := slotFor(m.slots(), paneEditor)
 	return x - sl.body.x, y - (sl.body.y + len(m.essayHeaderLines(m.editorW)))
+}
+
+// readerLocal converts a terminal cell to :read-view-local coordinates.
+func (m VaultModel) readerLocal(x, y int) (int, int) {
+	sl, _ := slotFor(m.slots(), paneEditor)
+	return x - sl.body.x, y - sl.body.y
 }
 
 // paneAt maps a terminal cell to the pane drawn there (header or body).
@@ -884,6 +942,8 @@ func (m VaultModel) paneTitle(p pane) string {
 	switch {
 	case m.studyMode:
 		return "ESSAY · " + m.currentTitle
+	case m.reading:
+		return "READING · " + m.currentTitle
 	case m.current != "":
 		return m.currentTitle
 	}
@@ -2029,6 +2089,7 @@ func (m *VaultModel) setFocus(p pane) tea.Cmd {
 	}
 	m.editor.Blur()
 	m.chat.blur()
+	m.reader.blur()
 	m.sidebar.focused = false
 	prev := m.focus
 	m.focus = p
@@ -2037,6 +2098,9 @@ func (m *VaultModel) setFocus(p pane) tea.Cmd {
 	}
 	switch p {
 	case paneEditor:
+		if m.reading {
+			return m.reader.focus()
+		}
 		return m.editor.Focus()
 	case paneChat:
 		return m.chat.focus()
@@ -2159,6 +2223,9 @@ func (m *VaultModel) layout() {
 	m.finderInput.Width = max(20, m.width-18)
 	reserved := len(m.essayHeaderLines(m.editorW)) + len(m.backlinkFooterLines(m.editorW))
 	m.editor.SetSize(m.editorW, max(1, m.contentH-reserved))
+	if m.reading {
+		m.reader.setSize(m.editorW, max(1, m.contentH-len(m.backlinkFooterLines(m.editorW))))
+	}
 	if !m.chatCollapsed {
 		m.chat.setSize(m.chatW, m.contentH)
 	}
@@ -2221,6 +2288,9 @@ func (m VaultModel) essayHeaderLines(w int) []string {
 func (m VaultModel) editorPaneView(w int) string {
 	if m.current == "" && !m.studyMode && m.editor.Value() == "" {
 		return emptyNoteView()
+	}
+	if m.reading {
+		return strings.Join(append([]string{m.reader.view()}, m.backlinkFooterLines(w)...), "\n")
 	}
 	lines := m.essayHeaderLines(w)
 	lines = append(lines, m.editor.View())
@@ -2375,6 +2445,8 @@ func (m VaultModel) statusView() string {
 		hints = "h/l pane · z zoom · esc cancel"
 	case m.studyMode:
 		hints = ":grade check answer · :answer model answer · :done finish"
+	case m.focus == paneEditor && m.reading:
+		hints = "i edit · / search · gd follow link · v select y copy · } next paragraph"
 	case m.focus == paneSidebar:
 		hints = "enter open · space mark · m add/move/delete · r refresh · ? help"
 	case m.focus == paneEditor:
@@ -2396,6 +2468,9 @@ func (m VaultModel) focusName() string {
 	case paneEditor:
 		if m.studyMode {
 			return "answer"
+		}
+		if m.reading {
+			return "reading"
 		}
 		return "editor"
 	case paneChat:
@@ -2595,4 +2670,93 @@ func vAnswerCmd(svc *core.Service, prompt string) tea.Cmd {
 		}
 		return vAnswerMsg{text: text}
 	}
+}
+
+// --- :read — the note typeset for reading ---
+
+// refreshReader renders the open note into the reading view. keepPos holds
+// the reader's scroll and cursor (same note, new text); otherwise it opens
+// at the top.
+func (m *VaultModel) refreshReader(keepPos bool) {
+	src := m.editor.Value()
+	doc := src
+	if !strings.HasPrefix(strings.TrimSpace(src), "#") && m.currentTitle != "" {
+		doc = "# " + m.currentTitle + "\n\n" + src
+	}
+	if keepPos {
+		m.reader.setDocument(doc)
+	} else {
+		m.reader.setLesson(doc)
+	}
+	m.readerSrc, m.readerPath = src, m.current
+}
+
+// cmdRead toggles between editing the note and reading it typeset.
+func (m VaultModel) cmdRead() (tea.Model, tea.Cmd) {
+	switch {
+	case m.reading:
+		return m.leaveReading()
+	case m.current == "":
+		m.flash("open a note first — :read shows it typeset")
+		return m, nil
+	case m.studyMode:
+		m.flash("not while studying — :done first")
+		return m, nil
+	}
+	m.reading = true
+	m.layout()
+	m.refreshReader(false)
+	m.flash("reading · i or esc to edit")
+	return m, m.setFocus(paneEditor)
+}
+
+func (m VaultModel) leaveReading() (tea.Model, tea.Cmd) {
+	m.reading = false
+	m.layout()
+	return m, m.setFocus(paneEditor)
+}
+
+// updateReader routes a key in reading mode: the reader's own Vim-style
+// motions, search, selection and gd, plus i/esc back to the editor and the
+// global ":" / leader chords.
+func (m VaultModel) updateReader(msg tea.KeyMsg, leader bool) (tea.Model, tea.Cmd) {
+	if leader {
+		switch msg.String() {
+		case "n":
+			return m.cmdFold()
+		case "f":
+			m.pendingFind = true
+		}
+		return m, nil
+	}
+	switch msg.String() {
+	case ":":
+		return m.openCmdLineWith("")
+	case ",":
+		m.pendingLeader = true
+		return m, nil
+	case "i", "a", "e":
+		return m.leaveReading()
+	case "esc":
+		if !m.reader.docVisual && !m.reader.sel.active {
+			return m.leaveReading()
+		}
+	}
+	var cmd tea.Cmd
+	m.reader, cmd = m.reader.Update(msg)
+	if n := m.reader.readerNotice; n != "" {
+		m.reader.readerNotice = ""
+		m.flash(n)
+	}
+	if t := m.reader.followTarget; t != "" {
+		m.reader.followTarget = ""
+		path, ok := m.svc.ResolveLink(t)
+		if !ok {
+			m.flash("no note named \"" + t + "\"")
+			return m, cmd
+		}
+		m.flash("→ " + t)
+		return m, tea.Batch(cmd, vOpenCmd(m.svc, path))
+	}
+	return m, cmd
 }

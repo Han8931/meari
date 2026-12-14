@@ -1,0 +1,101 @@
+package tui
+
+import (
+	"strings"
+	"testing"
+
+	tea "github.com/charmbracelet/bubbletea"
+)
+
+func plainDoc(src string, w int) []string {
+	return strings.Split(ansiRE.ReplaceAllString(renderDocument(src, w, ""), ""), "\n")
+}
+
+// Markers are consumed in the reading view, and prose wraps within the
+// pane with a margin.
+func TestRenderDocumentConsumesMarkers(t *testing.T) {
+	got := strings.Join(plainDoc("# Title\n\nSome **bold** and `code` and [a link](http://x).\n\n- one\n- two\n\n> Note: quoted", 60), "\n")
+	for _, bad := range []string{"#", "**", "`", "](", "- one", "> Note"} {
+		if strings.Contains(got, bad) {
+			t.Errorf("marker %q left in reading view:\n%s", bad, got)
+		}
+	}
+	for _, want := range []string{"Title", "bold", "code", "a link", "• one", "┃ Note: quoted"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in:\n%s", want, got)
+		}
+	}
+}
+
+// Wide panes hold prose to the reading measure, centered.
+func TestRenderDocumentMeasure(t *testing.T) {
+	long := strings.Repeat("word ", 60)
+	for _, ln := range plainDoc(long, 160) {
+		if w := len(strings.TrimRight(ln, " ")); w > (160-readMeasure)/2+readMeasure {
+			t.Fatalf("line exceeds the measure (%d): %q", w, ln)
+		}
+		if ln != "" && !strings.HasPrefix(ln, strings.Repeat(" ", (160-readMeasure)/2)) {
+			t.Fatalf("line not centered: %q", ln)
+		}
+	}
+}
+
+// Code renders as a full-width shaded panel: every row is padded to the
+// same width, and wrapped lines stay inside it.
+func TestRenderDocumentCodePanel(t *testing.T) {
+	lines := plainDoc("```go\nfunc main() {}\n```", 40)
+	if len(lines) < 3 {
+		t.Fatalf("expected a label, a code row and a bottom pad, got %q", lines)
+	}
+	for _, ln := range lines {
+		if len(ln) != len(lines[0]) {
+			t.Fatalf("panel rows differ in width: %q", lines)
+		}
+	}
+	if !strings.Contains(lines[0], "go") || !strings.Contains(lines[1], "func main()") {
+		t.Fatalf("label/code misplaced: %q", lines)
+	}
+}
+
+// Underscores inside identifiers are not emphasis.
+func TestReaderInlineSnakeCase(t *testing.T) {
+	if got := ansiRE.ReplaceAllString(readerInline("call my_var_name now"), ""); got != "call my_var_name now" {
+		t.Fatalf("snake_case mangled: %q", got)
+	}
+}
+
+// :read swaps the editor for the typeset view; i returns to editing, and
+// an edit made meanwhile shows up when reading again.
+func TestVaultReadMode(t *testing.T) {
+	m := newTestVaultModel(t)
+	if _, err := m.svc.SaveNote("n.md", "# Note\n\nSome **bold** text.\n"); err != nil {
+		t.Fatal(err)
+	}
+	tm, _ := m.Update(vOpenCmd(m.svc, "n.md")())
+	m = tm.(VaultModel)
+
+	tm, _ = m.runEx("read")
+	m = tm.(VaultModel)
+	if !m.reading || m.focus != paneEditor {
+		t.Fatalf("reading=%v focus=%v", m.reading, m.focus)
+	}
+	view := ansiRE.ReplaceAllString(m.View(), "")
+	if !strings.Contains(view, "Some bold text.") || strings.Contains(view, "**bold**") {
+		t.Fatalf("reading view not typeset:\n%s", view)
+	}
+	if !strings.Contains(view, "READING") {
+		t.Fatal("pane title should say READING")
+	}
+
+	tm, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("i")})
+	m = tm.(VaultModel)
+	if m.reading {
+		t.Fatal("i should return to editing")
+	}
+	m.editor.SetValue("# Note\n\nChanged.\n")
+	tm, _ = m.runEx("read")
+	m = tm.(VaultModel)
+	if view := ansiRE.ReplaceAllString(m.View(), ""); !strings.Contains(view, "Changed.") {
+		t.Fatalf("reading view is stale:\n%s", view)
+	}
+}

@@ -361,9 +361,9 @@ func TestLessonPaneDragSelect(t *testing.T) {
 	c := newLessonPane()
 	c.setSize(40, 12)
 	c.setLesson("alpha beta gamma")
-	// contentLines: 0 = " lesson " badge, 1 = the body line.
-	c.startSelect(0, 1)
-	c.dragSelect(9, 1)
+	// The document view: line 0 is the body, after a one-cell reading margin.
+	c.startSelect(1, 0)
+	c.dragSelect(10, 0)
 	got, ok := c.selectionText()
 	if !ok || !strings.HasPrefix(got, "alpha beta") {
 		t.Fatalf("selection = %q ok=%v, want alpha beta…", got, ok)
@@ -838,7 +838,7 @@ func TestChatRendersMarkdownProse(t *testing.T) {
 func TestLessonParagraphJump(t *testing.T) {
 	c := newLessonPane()
 	c.setSize(40, 4)
-	c.setLesson("first paragraph line one\nline two\n\nsecond paragraph\n\nthird paragraph\nmore\nlines\nhere\nto\nscroll")
+	c.setLesson("first paragraph line one\nline two\n\nsecond paragraph\n\nthird paragraph\n\n- more\n- lines\n- here\n- to\n- scroll")
 
 	if c.vp.YOffset != 0 {
 		t.Fatalf("lesson should open at the top, got offset %d", c.vp.YOffset)

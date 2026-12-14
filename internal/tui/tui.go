@@ -2176,7 +2176,12 @@ func (m *Model) startTopicView(t curriculum.Topic, view string) tea.Cmd {
 // lessonBlockText is the exact transcript form of a topic's lecture; the
 // materialize/strip pair below match on it verbatim.
 func lessonBlockText(t curriculum.Topic) string {
-	return strings.TrimRight(t.Title+"\n\n"+t.Lesson, "\n")
+	body := strings.TrimSpace(t.Lesson)
+	// Lessons usually open with their own "# Title"; only add one if not.
+	if strings.HasPrefix(body, "#") || t.Title == "" {
+		return body
+	}
+	return "# " + t.Title + "\n\n" + body
 }
 
 // --- lecture-pane keyboard navigation (see chat_reader.go) ---
