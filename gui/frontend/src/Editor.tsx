@@ -11,8 +11,9 @@ import { useEffect, useRef } from "react";
 import { EditorState, type Extension } from "@codemirror/state";
 import { EditorView, keymap, lineNumbers } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
-import { markdown } from "@codemirror/lang-markdown";
-import { syntaxHighlighting, defaultHighlightStyle } from "@codemirror/language";
+import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
+import { syntaxHighlighting } from "@codemirror/language";
+import { languageFor, tokHighlighter } from "./highlight";
 import { vim, Vim } from "@replit/codemirror-vim";
 
 // Register :w / :wq to trigger a save through the host, once per module load.
@@ -60,8 +61,10 @@ export default function Editor({
     const base: Extension[] = [
       history(),
       lineNumbers(),
-      markdown(),
-      syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
+      // Fenced ```lang blocks get that language's highlighting (see
+      // highlight.ts); colors come from the tok-* classes in style.css.
+      markdown({ base: markdownLanguage, codeLanguages: languageFor }),
+      syntaxHighlighting(tokHighlighter),
       EditorView.lineWrapping,
       keymap.of([...defaultKeymap, ...historyKeymap]),
       EditorView.updateListener.of((u) => {

@@ -3,6 +3,7 @@
 
 import { useRef, useState } from "react";
 import { api, streamText, type ChatTurn } from "./api";
+import RichText from "./RichText";
 
 interface ChatProps {
   notePath: string;
@@ -60,7 +61,9 @@ export default function Chat({ notePath }: ChatProps) {
         {turns.map((t, i) => (
           <div key={i} className={"turn turn-" + t.role}>
             <span className="badge">{t.role === "user" ? "you" : "meari"}</span>
-            <div className="turn-body">{t.content || (streaming ? "…" : "")}</div>
+            <div className="turn-body">
+              {t.content ? <RichText text={t.content} /> : streaming ? "…" : ""}
+            </div>
           </div>
         ))}
       </div>
