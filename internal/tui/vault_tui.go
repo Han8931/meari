@@ -142,6 +142,10 @@ type VaultModel struct {
 	// narrowWidth the shell behaves as if zoomed regardless.
 	zoomed bool
 
+	// palette is the ⌃p command palette; help the scrollable :help screen.
+	palette paletteModel
+	help    helpModel
+
 	// Chat drag-selection state: a left press on the chat anchors a selection;
 	// motion with the button held sweeps it out (Alt-C copies).
 	dragChat bool
@@ -234,6 +238,7 @@ func newVaultModel(svc *core.Service, cfg config.Config) VaultModel {
 	fi := textinput.New()
 	fi.Prompt = "› "
 	m.finderInput = fi
+	m.palette = newPalette()
 
 	if m.sidebarCollapsed {
 		m.focus = paneEditor
@@ -432,6 +437,20 @@ func (m VaultModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m VaultModel) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	if m.help.open {
+		m.help.update(msg, m.height)
+		return m, nil
+	}
+	if m.palette.open {
+		act, it, cmd := m.palette.update(msg)
+		switch act {
+		case paletteRun:
+			return m.runEx(it.name)
+		case paletteFill:
+			return m.openCmdLineWith(it.name + " ")
+		}
+		return m, cmd
+	}
 	if msg.Type == tea.KeyEsc && m.streaming {
 		return m.stopStream()
 	}
@@ -461,6 +480,8 @@ func (m VaultModel) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
 	case "ctrl+c":
 		return m, tea.Quit
+	case "ctrl+p":
+		return m, m.palette.show(vaultCmds.entries())
 	case "ctrl+w":
 		// Focus moves via the Vim window chord (Ctrl-W then h/l); bare Tab is left
 		// for the panes (e.g. indenting in the editor).
@@ -541,10 +562,10 @@ func (m VaultModel) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		switch msg.String() {
 		case ":":
-			m.cmdMode = true
-			m.cmdLine.SetValue("")
-			m.cmdHist.Open()
-			return m, m.cmdLine.Focus()
+			return m.openCmdLineWith("")
+		case "?":
+			m.help.show(helpText(vaultCmds.entries(), vaultKeySections))
+			return m, nil
 		case "r":
 			// Reload the tree from disk (NERDTree-style refresh), for files
 			// changed by another app, git, or :publish.
@@ -1227,132 +1248,28 @@ func (m VaultModel) confirmDelete(it sidebarItem) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// vaultExCmds lists every command runEx accepts (aliases included), sorted,
-// for Tab completion in the command prompt.
-var vaultExCmds = []string{
-	"answer", "apply", "ask", "backlinks", "capture", "chat", "code", "compact", "copy", "course",
-	"discard", "discuss", "done", "edit", "essay", "explain", "export", "fold", "gen", "grade",
-	"learn", "lesson", "links", "new", "paste", "polish", "publish", "q", "quit",
-	"revise", "sidebar", "submit", "theme", "tutor", "w", "weave", "wide", "wq", "write", "yank", "zoom",
+// openCmdLineWith opens the ":" prompt prefilled with text (the palette uses
+// it for commands that need arguments).
+func (m VaultModel) openCmdLineWith(text string) (tea.Model, tea.Cmd) {
+	m.cmdMode = true
+	m.promptMode = ""
+	m.cmdLine.SetValue(text)
+	m.cmdLine.CursorEnd()
+	m.cmdHist.Open()
+	return m, m.cmdLine.Focus()
 }
 
-// runEx dispatches a vault ex-command (without the leading colon).
+// runEx dispatches a vault ex-command (without the leading colon) through the
+// command table (commands_vault.go).
 func (m VaultModel) runEx(raw string) (tea.Model, tea.Cmd) {
-	fields := strings.Fields(raw)
-	if len(fields) == 0 {
-		return m, nil
+	if tm, cmd, ok := vaultCmds.dispatch(m, raw); ok {
+		if tm == nil {
+			return m, nil
+		}
+		return tm, cmd
 	}
-	args := strings.TrimSpace(strings.TrimPrefix(raw, fields[0]))
-	switch fields[0] {
-	case "learn", "gen", "lesson":
-		if args == "" {
-			m.flash("usage: :learn <what you want to learn>")
-			return m, nil
-		}
-		m.pending++
-		m.loadKind = "generating lesson"
-		m.chat.append(roleSystem, "▶ generating a lesson on "+args+"…")
-		return m, vGenCmd(m.svc, args)
-	case "new":
-		if args == "" {
-			m.flash("usage: :new <note title>")
-			return m, nil
-		}
-		path := args + ".md"
-		return m, vSaveOpenCmd(m.svc, path, "# "+args+"\n\n")
-	case "fold", "sidebar":
-		return m.cmdFold()
-	case "zoom":
-		m.toggleZoom()
-		return m, nil
-	case "chat":
-		return m.cmdChat()
-	case "theme":
-		m.flash(themeCommand(m.cfg.DataDir, args))
-		return m, nil
-	case "compact":
-		return m.cmdResizeEditor(-editorBiasStep)
-	case "wide":
-		return m.cmdResizeEditor(editorBiasStep)
-	case "essay":
-		return m.startEssay(args)
-	case "grade":
-		return m.gradeEssay()
-	case "course":
-		return m.cmdCourse(args)
-	case "revise":
-		return m.cmdRevise(args)
-	case "publish":
-		return m.cmdPublish(args)
-	case "polish":
-		return m.cmdPolish(args) // args optional: a one-off instruction, else the default
-	case "edit":
-		if args == "" {
-			m.flash("usage: :edit <what to change> (e.g. :edit make this more concise)")
-			return m, nil
-		}
-		return m.cmdPolish(args)
-	case "apply":
-		return m.cmdApplyEdit()
-	case "discard":
-		return m.cmdDiscardEdit()
-	case "ask", "discuss":
-		return m.cmdAsk(args)
-	case "explain":
-		return m.cmdExplain()
-	case "capture":
-		return m.cmdCapture(args)
-	case "weave":
-		return m.cmdWeave(args)
-	case "answer":
-		return m.revealAnswer()
-	case "copy", "yank":
-		what := ""
-		if len(fields) > 1 {
-			what = fields[1]
-		}
-		m.flash(copyChat(&m.chat, what))
-		return m, nil
-	case "export":
-		m.flash(exportChat(&m.chat, m.cfg.ExportsDir, m.currentTitle))
-		return m, nil
-	case "paste":
-		m.flash(pasteChat(&m.chat))
-		return m, m.setFocus(paneChat) // land where the pasted text is
-	case "done":
-		return m.endEssay()
-	case "backlinks", "links":
-		m.showBacklinks = !m.showBacklinks
-		m.layout()
-		if m.showBacklinks {
-			m.flash("backlinks panel on")
-			if m.current != "" {
-				return m, vBacklinksCmd(m.svc, m.current)
-			}
-		} else {
-			m.flash("backlinks panel off")
-		}
-		return m, nil
-	case "tutor", "code":
-		m.exit = SwitchToTutor
-		return m, tea.Quit // the shell loop opens the coding TUI
-	case "w", "write", "submit":
-		// Save the open note (or grade, in study mode) — same as Ctrl-S. These
-		// were the editor's own ":" commands before the global command line took
-		// over the editor pane's Normal-mode ":".
-		return m.submitEditor()
-	case "wq", "x":
-		if !m.studyMode && m.current != "" {
-			_, _ = m.svc.SaveNote(m.current, m.editor.Value())
-		}
-		return m, tea.Quit
-	case "q", "quit":
-		return m, tea.Quit
-	default:
-		m.flash("unknown command: :" + raw +
-			"  (try :learn · :new · :essay · :grade · :answer · :done · :explain · :capture · :weave · :backlinks · :tutor · :fold · :chat · :compact · :wide · :q)")
-		return m, nil
-	}
+	m.flash("unknown command: :" + raw + "  (⌃p lists every command)")
+	return m, nil
 }
 
 // cmdFold toggles the notes pane. Folding the focused pane moves focus to the
@@ -2270,6 +2187,12 @@ func (m VaultModel) View() string {
 	if m.finderMode != "" {
 		return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, m.finderView())
 	}
+	if m.help.open {
+		return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, m.help.view(m.width, m.height))
+	}
+	if m.palette.open {
+		return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, m.palette.view(m.width, m.height))
+	}
 	cols := m.shellCols()
 	bodies := map[pane]string{}
 	for _, c := range cols {
@@ -2466,8 +2389,10 @@ func (m VaultModel) statusView() string {
 	if m.notice != "" && time.Since(m.noticeAt) < noticeTTL {
 		left = strings.TrimSpace(left + "  " + noticeStyle.Render(m.notice))
 	}
-	hints := ",ff find · :learn <topic> · ⌃w h/l pane · ⌃w z zoom · : commands"
+	hints := "⌃p commands · ,ff find · :learn <topic> · ⌃w h/l pane · ⌃w z zoom"
 	switch {
+	case m.pendingLeader || m.pendingFind:
+		hints = leaderHints
 	case m.pendingEdit != "":
 		hints = noticeStyle.Render("proposed edit") + " · :apply use it · :discard drop it"
 	case m.pendingWindow:
@@ -2475,7 +2400,7 @@ func (m VaultModel) statusView() string {
 	case m.studyMode:
 		hints = ":grade check answer · :answer model answer · :done finish"
 	case m.focus == paneSidebar:
-		hints = "enter open · space mark · m add/move/delete · r refresh · ,ff find"
+		hints = "enter open · space mark · m add/move/delete · r refresh · ? help"
 	case m.focus == paneEditor:
 		hints = ",ff find · :polish AI edit · v + :ask discuss · ⌃s save · ⌃w z zoom"
 	case m.focus == paneChat:

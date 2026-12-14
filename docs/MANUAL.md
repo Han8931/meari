@@ -171,6 +171,9 @@ directory path, so nothing personal leaks on screen.)
 
 - `Ctrl-W` then `h` / `l` move focus · `Ctrl-W` then `z` zoom the focused pane (`:zoom`)
   · `Ctrl-S` save · `Ctrl-C` quit
+- `Ctrl-P` — command palette: type to fuzzy-search every command (names, aliases, and
+  descriptions); `Enter` runs it, or prefills the `:` line when it needs an argument
+- `:help` (or `?` in the notes tree) — the full command and key reference, scrollable
 - `:learn <topic>` — generate an AI lesson note (e.g. `:learn the french revolution`)
 - `:new <title>` — create a blank note
 - `:polish` / `:edit <instruction>` — AI-edit the open note. `:polish` does a light
@@ -320,6 +323,10 @@ The `-tutor` (`-t`) and `-topic` flags skip the dashboard for returning users.
 
 In the **left pane**, `j`/`k` move and `Enter` opens an item. In the **chat** pane,
 type a question and press `Enter` to ask the tutor.
+
+`Ctrl-P` opens the **command palette** from any pane, and `:help` (or `?` in the
+left pane) shows every command and key — both are generated from the same command
+table, so they are always complete.
 
 **Global commands** — type `:` in the left pane (or use the editor's `:` line):
 

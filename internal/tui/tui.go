@@ -101,7 +101,6 @@ const (
 	overlayPicker               // course picker (":topic" with no argument)
 	overlayProgress             // progress summary (":progress")
 	overlayConfirm              // destructive-action confirmation (":clear progress|drafts")
-	overlayHelp                 // command & key reference (":help")
 )
 
 // confirmKind is the action a confirmation modal will run if accepted.
@@ -196,6 +195,10 @@ type Model struct {
 	// zoomed shows only the focused pane at full size (⌃w z / :zoom). Below
 	// narrowWidth the shell behaves as if zoomed regardless.
 	zoomed bool
+
+	// palette is the ⌃p command palette; help the scrollable :help screen.
+	palette paletteModel
+	help    helpModel
 
 	// Chat drag-selection state: a left press on the chat anchors a selection;
 	// motion with the button held sweeps it out (Alt-C copies).
@@ -351,6 +354,7 @@ func newModel(d Deps) Model {
 		topicInput:  ti,
 		cmdLine:     cl,
 		finderInput: fi,
+		palette:     newPalette(),
 		curID:       curID,
 		challenges:  map[string]tutor.Challenge{},
 		chatByKey:   map[string][]chatBlock{},
@@ -618,6 +622,20 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	}
 
 	// Modals and the command line capture all keys while they're open.
+	if m.help.open {
+		m.help.update(msg, m.height)
+		return m, nil
+	}
+	if m.palette.open {
+		act, it, cmd := m.palette.update(msg)
+		switch act {
+		case paletteRun:
+			return m.runEx(it.name)
+		case paletteFill:
+			return m.openCmdLineWith(it.name + " ")
+		}
+		return m, cmd
+	}
 	if m.overlay != overlayNone {
 		return m.updateOverlay(msg)
 	}
@@ -649,6 +667,8 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
 	case "ctrl+c":
 		return m, m.quit()
+	case "ctrl+p":
+		return m, m.palette.show(tutorCmds.entries())
 	case "ctrl+w":
 		// Focus moves only via the Vim window chord (Ctrl-W then h/l); bare Tab is
 		// left for the panes (e.g. indenting in the editor).
@@ -682,6 +702,9 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		switch msg.String() {
 		case ":":
 			return m.openCmdLine()
+		case "?":
+			m.help.show(helpText(tutorCmds.entries(), tutorKeySections))
+			return m, nil
 		case ",":
 			m.pendingLeader = true
 			return m, nil
@@ -1116,14 +1139,6 @@ func (m Model) updateCmdLine(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return m, cmd
 }
 
-// tutorExCmds lists every command runEx accepts (aliases included), sorted,
-// for Tab completion in the command prompt.
-var tutorExCmds = []string{
-	"answer", "capture", "chat", "clear", "compact", "config", "copy", "course", "export", "fold",
-	"help", "hint", "notes", "paste", "progress", "q", "quit", "run", "sidebar",
-	"subject", "submit", "theme", "topic", "vault", "view", "wide", "yank", "zoom",
-}
-
 // exCandidates returns the command line's Tab-completion candidates: command
 // names — or, once a course verb is typed, its argument completed against the
 // built-in languages and vault courses (":topic nos⇥" → the full course id).
@@ -1169,77 +1184,24 @@ func topicArgCandidates(svc *core.Service, input string) []string {
 // runEx dispatches an ex-command (without the leading colon), from either the
 // global prompt or the editor's forwarded command line.
 func (m Model) runEx(raw string) (tea.Model, tea.Cmd) {
-	fields := strings.Fields(raw)
-	if len(fields) == 0 {
-		return m, nil
-	}
-	switch fields[0] {
-	case "topic", "subject", "course":
-		return m.cmdTopic(fields[1:])
-	case "clear":
-		return m.cmdClear(fields[1:])
-	case "fold", "sidebar":
-		return m.cmdFold()
-	case "zoom":
-		m.toggleZoom()
-		return m, nil
-	case "chat":
-		return m.cmdChat()
-	case "theme":
-		m.flash(themeCommand(m.deps.Cfg.DataDir, strings.Join(fields[1:], " ")))
-		return m, nil
-	case "view":
-		return m.cmdView(fields[1:])
-	case "compact":
-		return m.cmdResizeEditor(-editorBiasStep)
-	case "wide":
-		return m.cmdResizeEditor(editorBiasStep)
-	case "answer":
-		return m.cmdAnswer()
-	case "hint":
-		return m.cmdHint()
-	case "submit", "run":
-		// Submission without the Ctrl-S chord: works from any pane (the
-		// editor's own ":submit" already handles the editing case).
-		return m, m.startRun()
-	case "copy", "yank":
-		what := ""
-		if len(fields) > 1 {
-			what = fields[1]
+	if tm, cmd, ok := tutorCmds.dispatch(m, raw); ok {
+		if tm == nil {
+			return m, nil
 		}
-		m.flash(copyChat(&m.chat, what))
-		return m, nil
-	case "export":
-		m.flash(exportChat(&m.chat, m.deps.Cfg.ExportsDir, m.topic))
-		return m, nil
-	case "paste":
-		m.flash(pasteChat(&m.chat))
-		return m, m.setFocus(paneChat) // land where the pasted text is
-	case "progress":
-		m.overlay = overlayProgress
-		return m, nil
-	case "help":
-		m.overlay = overlayHelp
-		return m, nil
-	case "config":
-		return m, m.openConfig()
-	case "q", "quit":
-		return m, m.quit() // saves drafts/progress on the way out
-	case "vault", "notes":
-		m.exit = SwitchToVault
-		return m, m.quit() // saves the draft, then the shell loop opens the vault
-	case "capture":
-		return m.cmdCapture(strings.Join(fields[1:], " "))
-	case "weave":
-		m.flash(":weave reorganizes your captured notes — type :vault, open the note, then :weave")
-		return m, nil
-	case "learn", "essay", "grade":
-		m.flash(":" + fields[0] + " lives in the vault — type :vault to switch to it")
-		return m, nil
-	default:
-		m.flash("unknown command: :" + raw + "  (try :help)")
-		return m, nil
+		return tm, cmd
 	}
+	m.flash("unknown command: :" + raw + "  (⌃p lists every command)")
+	return m, nil
+}
+
+// openCmdLineWith opens the ":" prompt prefilled with text (the palette uses
+// it for commands that need arguments).
+func (m Model) openCmdLineWith(text string) (tea.Model, tea.Cmd) {
+	m.cmdMode = true
+	m.cmdLine.SetValue(text)
+	m.cmdLine.CursorEnd()
+	m.cmdHist.Open()
+	return m, m.cmdLine.Focus()
 }
 
 // cmdTopic switches to another course. With no argument it opens the picker;
@@ -1582,7 +1544,7 @@ func (m Model) updateOverlay(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.overlay = overlayNone
 			return m.switchCourse(ids[m.pickerCursor])
 		}
-	case overlayProgress, overlayHelp:
+	case overlayProgress:
 		switch msg.String() {
 		case "esc", "q", "enter":
 			m.overlay = overlayNone
@@ -1608,8 +1570,6 @@ func (m Model) overlayView() string {
 		return m.progressView()
 	case overlayConfirm:
 		return modalCard("Are you sure?", errStyle.Render("This cannot be undone.")+"\n\n"+m.confirmPrompt, "y to confirm · n / esc to cancel")
-	case overlayHelp:
-		return helpView()
 	}
 	return ""
 }
@@ -1668,54 +1628,6 @@ func (m Model) progressView() string {
 }
 
 // helpView lists the global commands and key bindings (":help").
-func helpView() string {
-	cmds := strings.Join([]string{
-		bold("Commands"),
-		"  :help              this screen",
-		"  :topic <course>    switch course (any meari-course, by id or title)",
-		"  :subject <course>  alias for :topic",
-		"  :fold              fold/unfold the left tree pane (also ,n)",
-		"  :view auto|chat|code  lesson|chat split · single full-width chat · editor",
-		"  :chat              hide/show the chat pane (editor takes the width)",
-		"  :compact / :wide   shrink/grow the editor (frees chat space)",
-		"  :theme [<name>]    switch color theme (no name lists them)",
-		"  :hint              a nudge for the open challenge (no answer revealed)",
-		"  :answer            reveal a model solution for the open challenge",
-		"  :capture [all]     save the lesson's Q&A to your own note (My Notes/<Lesson>.md)",
-		"  :vault             switch to the notes vault (Obsidian-style)",
-		"  :progress          progress summary",
-		"  :copy [code|all]   copy meari's last reply / its code / everything",
-		"  :paste             paste the clipboard into the chat input",
-		"  :clear             clear the chat transcript",
-		"  :clear progress    erase saved progress (asks first)",
-		"  :clear drafts      delete saved drafts (asks first)",
-		"  :config            edit config.toml",
-		"",
-		bold("Keys"),
-		"  : (left pane)      open this command prompt",
-		"  ⌃w then h/l        move focus between panes",
-		"  mouse click        focus the pane under the cursor",
-		"  click ▸Check answer run the tests (title bar; same as ⌃s / :submit)",
-		"  ⌃r / ⌃n            run tests / next challenge (in the editor, ⌃r is Vim redo;",
-		"                     run with ⌃s or :submit there)",
-		"  chat ⌃f ⌃b ⌃d ⌃u   page / half-page scroll",
-		"  lesson { / }       previous / next paragraph (Vim; also chat Normal mode)",
-		"  mouse wheel        scroll the pane under the cursor",
-		"  ⌃c                 quit",
-		"",
-		bold("Lecture pane (Vim reader)"),
-		"  h j k l · w b · gg G   move the cursor (counts too: 5j, 3w)",
-		"  f/F/t/T x · ; ,    jump to a character on the line, repeat",
-		"  v then motion, y   select text and copy it (⌥c too)",
-		"  / then n / N       search the lecture, next / previous match",
-		"  gd                 follow the [[wikilink]] under the cursor",
-		"  ⌃o / ⌃i            jump back / forward across lectures + positions",
-		"  ,ff                fuzzy-jump to any lecture",
-		"  i a o O / :edit    edit the lecture source (file-backed courses; ⌃s/:w saves)",
-	}, "\n")
-	return modalCard("Meari — help", cmds, "esc / q to close")
-}
-
 func bold(s string) string { return lipgloss.NewStyle().Bold(true).Render(s) }
 
 // courseCompletion counts done vs total topics of one course (by id/title),
@@ -3187,6 +3099,12 @@ func (m Model) View() string {
 	if m.finderMode {
 		return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, m.lessonFinderView())
 	}
+	if m.help.open {
+		return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, m.help.view(m.width, m.height))
+	}
+	if m.palette.open {
+		return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, m.palette.view(m.width, m.height))
+	}
 
 	cols := m.shellCols()
 	bodies := map[pane]string{}
@@ -3546,8 +3464,10 @@ func (m Model) statusView() string {
 	if m.notice != "" && time.Since(m.noticeAt) < noticeTTL {
 		left = strings.TrimSpace(left + "  " + noticeStyle.Render(m.notice))
 	}
-	hints := "⌃s check answer · ⌃n next · ⌃w h/l pane · ⌃w z zoom · : commands"
+	hints := "⌃p commands · ⌃s check answer · ⌃n next · ⌃w h/l pane · ⌃w z zoom"
 	switch {
+	case m.pendingLeader:
+		hints = leaderHints
 	case m.pendingWindow:
 		hints = "h/l pane · z zoom · esc cancel"
 	case m.focus == paneLesson && m.lessonEditing:
@@ -3559,7 +3479,7 @@ func (m Model) statusView() string {
 	case m.focus == paneChat:
 		hints = "enter send · drag to copy · ⌥o copy reply · ⌃f/⌃b page"
 	case m.focus == paneSidebar:
-		hints = "enter open · ⌃r run tests · ⌃n next · : commands"
+		hints = "enter open · ⌃r run tests · ⌃n next · ? help · ⌃p commands"
 	}
 	pill := strings.ToUpper(m.focusName())
 	if m.pendingWindow {

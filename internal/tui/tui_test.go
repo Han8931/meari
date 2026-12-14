@@ -1328,18 +1328,18 @@ func TestColonOpensCommandLineFromSidebar(t *testing.T) {
 func TestHelpCommandOpensModal(t *testing.T) {
 	m := readyModel(t)
 	m = ex(t, m, "help")
-	if m.overlay != overlayHelp {
-		t.Fatalf(":help should open the help overlay, overlay=%d", m.overlay)
+	if !m.help.open {
+		t.Fatal(":help should open the help screen")
 	}
-	view := m.overlayView()
-	for _, want := range []string{":topic", ":clear", ":progress", "focus"} {
-		if !strings.Contains(view, want) {
-			t.Fatalf("help view missing %q:\n%s", want, view)
+	text := strings.Join(m.help.lines, "\n")
+	for _, want := range []string{":topic", ":clear", ":progress", "focus", "⌃p"} {
+		if !strings.Contains(text, want) {
+			t.Fatalf("help missing %q:\n%s", want, text)
 		}
 	}
 	m = step(t, m, keyRunes("q"))
-	if m.overlay != overlayNone {
-		t.Fatal("q should close the help overlay")
+	if m.help.open {
+		t.Fatal("q should close the help screen")
 	}
 }
 
