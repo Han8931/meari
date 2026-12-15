@@ -109,6 +109,37 @@ type chatModel struct {
 	searchQuery    string
 	searchMatchCol int // rune col of the current match on curLine, -1 if none
 	searchMatchLen int // rune length of the current match
+	// hlSearch keeps every match of searchQuery highlighted (Vim's hlsearch)
+	// until Esc clears it; n / N still work afterwards.
+	hlSearch bool
+
+	// docMeta classifies each contentLines row (prose, heading, code,
+	// decoration) when the pane shows a single rendered document; nil otherwise.
+	docMeta []docLine
+	// wantCell is the display column j/k try to return to (Vim's "curswant"),
+	// so passing over a short or blank line doesn't drag the cursor left.
+	// -1 = take it from the cursor on the next vertical move; wantEOL = "$".
+	wantCell int
+	// pendingReaderZ / pendingReaderY arm the z (zz/zt/zb) and y (yy/yip)
+	// two-key commands; pendingReaderYI is the "i" of yip.
+	pendingReaderZ, pendingReaderY, pendingReaderYI bool
+	// pendingReaderBracket holds the first "]" or "[" of ]] / [[.
+	pendingReaderBracket rune
+	// outlineOpen swaps the pane for a heading list (gO); outlineSel is the
+	// highlighted row in it.
+	outlineOpen bool
+	outlineSel  int
+	// request is an action the parent must carry out (ga: ask the tutor about
+	// a passage; gc: capture it to notes). Popped by the parent after a key.
+	request readerRequest
+}
+
+// readerRequest is a reader-raised action for the parent TUI; kind is ""
+// when there is none.
+type readerRequest struct {
+	kind string // "ask" or "capture"
+	text string // the passage: the Visual selection, else the paragraph under the cursor
+	code bool   // the passage is a code block (captured fenced, not quoted)
 }
 
 // chatSelection is a span of transcript cells between the press anchor and the
@@ -154,8 +185,9 @@ func newChat() chatModel {
 	in.SetHeight(chatInputRows)
 
 	return chatModel{
-		vp:    viewport.New(0, 0),
-		input: in,
+		vp:       viewport.New(0, 0),
+		input:    in,
+		wantCell: -1,
 	}
 }
 
@@ -404,15 +436,29 @@ func (c *chatModel) reflow() {
 	if c.w <= 0 {
 		return
 	}
+	c.docMeta = nil
 	var b strings.Builder
-	for i, blk := range c.blocks {
-		if i > 0 {
-			b.WriteString("\n\n") // a blank line between blocks so turns don't run together
+	if c.noInput && len(c.blocks) == 1 && c.blocks[0].role == roleLesson {
+		// A single document: render once, keeping its per-row metadata.
+		doc, meta := renderDocumentMeta(c.blocks[0].text, c.w, c.codeLang)
+		b.WriteString(doc)
+		c.docMeta = meta
+	} else {
+		for i, blk := range c.blocks {
+			if i > 0 {
+				b.WriteString("\n\n") // a blank line between blocks so turns don't run together
+			}
+			b.WriteString(c.renderBlock(blk))
 		}
-		b.WriteString(c.renderBlock(blk))
 	}
 	c.contentLines = strings.Split(b.String(), "\n")
+	if len(c.docMeta) != len(c.contentLines) {
+		c.docMeta = nil
+	}
 	c.vp.SetContent(b.String())
+	if c.noInput {
+		c.clampCursor() // the margin moves with the width; keep the cursor on text
+	}
 }
 
 // renderBlock styles one transcript block and wraps it to the pane width.
@@ -739,8 +785,10 @@ func (c *chatModel) setLesson(text string) {
 	c.docVisual = false
 	c.pendingReaderG = false
 	c.readerCount, c.readerFindPending = 0, 0
-	c.curLine, c.curCol = 0, 0
-	c.searchQuery, c.searchMatchCol, c.searchMatchLen = "", -1, 0
+	c.curLine, c.curCol, c.wantCell = 0, 0, -1
+	c.searchQuery, c.searchMatchCol, c.searchMatchLen, c.hlSearch = "", -1, 0, false
+	c.pendingReaderZ, c.pendingReaderY, c.pendingReaderYI, c.pendingReaderBracket = false, false, false, 0
+	c.outlineOpen, c.request = false, readerRequest{}
 	c.blocks = []chatBlock{{role: roleLesson, text: strings.TrimRight(text, "\n")}}
 	c.reflow()
 	c.vp.GotoTop()
@@ -753,7 +801,8 @@ func (c *chatModel) setDocument(text string) {
 	c.blocks = []chatBlock{{role: roleLesson, text: strings.TrimRight(text, "\n")}}
 	c.reflow()
 	c.vp.SetYOffset(y)
-	c.curLine, c.curCol = min(line, max(0, len(c.contentLines)-1)), col
+	c.curLine, c.curCol = line, col
+	c.clampCursor()
 }
 
 // inNormal reports whether the input sits in Normal mode (the parent routes
@@ -1074,6 +1123,9 @@ func pasteChat(c *chatModel) string {
 
 func (c chatModel) view() string {
 	if c.noInput { // read-only document view: transcript only, with the reader cursor
+		if c.outlineOpen {
+			return c.outlineView()
+		}
 		return c.overlayCursor(c.overlaySelection(c.vp.View()))
 	}
 	parts := make([]string, 0, 4)

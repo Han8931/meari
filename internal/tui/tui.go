@@ -129,6 +129,13 @@ type Model struct {
 	lesson     chatModel // read-only lecture pane (noInput); shown on lesson rows
 	topicInput textinput.Model
 
+	// lessonShownID is the topic whose lecture the lesson pane holds now, so
+	// its reading position can be saved before another lecture replaces it.
+	lessonShownID string
+	// focusExcerpt is a lecture passage the learner asked about (ga): it rides
+	// along with each chat question until another topic opens.
+	focusExcerpt string
+
 	// Startup flow state (phaseSetup).
 	setupStep    setupStep
 	setupCursor  int
@@ -527,7 +534,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.pending--
 		if m.lessonSplit() {
 			// Async-generated lectures land in the lesson pane like any other.
+			m.recordReadPos()
 			m.lesson.setLesson(msg.text)
+			m.lessonShownID = "" // generated, not a course topic: nothing to resume
 		} else {
 			m.chat.append(roleLesson, msg.text)
 			// append() pins to the tail, so a long lesson would otherwise open at
@@ -743,6 +752,11 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		if m.lessonEditing {
 			return m.updateLessonEditor(msg)
 		}
+		// The outline (gO) and the second key of a two-key reader command
+		// (ga, gO, yip, zt …) belong to the reader, not the pane shortcuts.
+		if m.lesson.outlineOpen || m.lesson.readerPending() {
+			return m.updateLesson(msg)
+		}
 		// The lecture pane is never a typing surface, so bare keys are safe —
 		// same leader/command treatment as the sidebar, plus the reader motions.
 		if leader {
@@ -926,6 +940,9 @@ func (m Model) handleMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 				m.dragLesson = true
 				lx, ly := m.lessonLocal(msg.X, msg.Y)
 				m.lesson.startSelect(lx, ly)
+				if !m.lesson.outlineOpen {
+					m.lesson.placeCursorAt(lx, ly) // a click puts the reader cursor there
+				}
 			case paneEditor:
 				lx, ly := m.editorLocal(msg.X, msg.Y)
 				m.dragEditor = m.editor.MouseSelectStart(lx, ly)
@@ -1348,13 +1365,8 @@ func (m Model) cmdCapture(args string) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 
-	path := companionPath(title)
-	body := newCompanionBody(title)
-	if n, err := m.deps.Svc.OpenNote(path); err == nil {
-		body = n.Body
-	}
-	body = appendCapture(body, formatExchanges(exs))
-	if _, err := m.deps.Svc.SaveNote(path, body); err != nil {
+	path, _, err := saveCapture(m.deps.Svc, title, formatExchanges(exs))
+	if err != nil {
 		m.flash("could not save notes: " + err.Error())
 		return m, nil
 	}
@@ -1917,7 +1929,7 @@ func (m Model) submitChat() (tea.Model, tea.Cmd) {
 
 	tut := m.deps.Tutor
 	ctxText := core.ClampContext(m.chatContext())
-	hist := core.TrimTurns(append([]tutor.ChatTurn(nil), m.chatHist...)) // copy: the goroutine outlives this Update
+	hist := core.TrimTurns(groundHistory(m.chatHist, m.focusExcerpt)) // a copy: the goroutine outlives this Update
 	ctx, cancel := context.WithCancel(context.Background())
 	m.streamCancel = cancel
 	m.streamStopping = false
@@ -2078,6 +2090,7 @@ func (m *Model) switchChatContext(key string) (fresh bool) {
 	if key == m.chatKey {
 		return false
 	}
+	m.focusExcerpt = "" // a ga passage belongs to the lecture it came from
 	prev := m.chatKey
 	if prev != "" {
 		m.chatByKey[prev] = m.chat.snapshot()
@@ -2199,7 +2212,54 @@ func (m Model) updateLesson(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.lesson.followTarget = ""
 		return m.followLessonLink(t)
 	}
+	if r := m.lesson.request; r.kind != "" {
+		m.lesson.request = readerRequest{}
+		switch r.kind {
+		case "ask":
+			return m.askAboutPassage(r.text)
+		case "capture":
+			return m.capturePassage(r.text, r.code)
+		}
+	}
 	return m, cmd
+}
+
+// askAboutPassage (ga) pins a lecture passage as the topic of the chat and
+// moves focus there so the learner can type their question about it.
+func (m Model) askAboutPassage(text string) (tea.Model, tea.Cmd) {
+	m.focusExcerpt = text
+	m.chat.append(roleSystem, "— asking about: \""+excerptPreview(text)+"\" — type your question —")
+	return m, m.setFocus(paneChat)
+}
+
+// capturePassage (gc) appends a lecture passage to the learner's companion
+// note for this lecture, next to their captured Q&A.
+func (m Model) capturePassage(text string, code bool) (tea.Model, tea.Cmd) {
+	if m.deps.Svc == nil {
+		m.flash("no vault available to save notes into")
+		return m, nil
+	}
+	t, ok := m.topicByID[m.currentTopicID]
+	if !ok || strings.TrimSpace(t.Title) == "" {
+		m.flash("open a course lesson first")
+		return m, nil
+	}
+	path, _, err := saveCapture(m.deps.Svc, t.Title, formatPassage(text, code))
+	if err != nil {
+		m.flash("could not save notes: " + err.Error())
+		return m, nil
+	}
+	m.flash("✓ captured passage to " + path)
+	return m, nil
+}
+
+// excerptPreview is the first line of a passage, shortened for a notice.
+func excerptPreview(text string) string {
+	p := []rune(firstLine(strings.TrimSpace(text)))
+	if len(p) > 50 {
+		return string(p[:50]) + "…"
+	}
+	return string(p)
 }
 
 // followLessonLink opens the lecture a [[wikilink]] points at (matched by title
@@ -2291,9 +2351,7 @@ func (m Model) gotoLessonJump(j lessonJump) (tea.Model, tea.Cmd) {
 	m.inLessonJump = true
 	cmd := m.startTopicView(t, "lesson")
 	m.inLessonJump = false
-	m.lesson.curLine, m.lesson.curCol = j.line, j.col
-	m.lesson.clampCursor()
-	m.lesson.scrollToCursor()
+	m.lesson.setCursor(j.line, j.col)
 	return m, cmd
 }
 
@@ -2315,8 +2373,12 @@ func (m Model) updateSearchLine(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case tea.KeyEnter:
 		raw := strings.TrimSpace(m.cmdLine.Value())
 		m.closeSearchLine()
-		if raw != "" && !m.lesson.search(raw, true) {
-			m.flash("no match for \"" + raw + "\"")
+		if raw != "" {
+			if m.lesson.search(raw, true) {
+				m.flash(m.lesson.matchStatus())
+			} else {
+				m.flash("no match for \"" + raw + "\"")
+			}
 		}
 		return m, nil
 	case tea.KeyEsc:
@@ -2465,7 +2527,12 @@ func (m *Model) syncLessonPresentation() {
 	}
 	text := lessonBlockText(t)
 	if m.lessonSplit() {
+		m.recordReadPos() // whatever the pane showed until now
 		m.lesson.setLesson(text)
+		m.lessonShownID = t.ID
+		if pos := m.deps.Progress.ReadPos(t.ID); pos > 0 {
+			m.lesson.restoreReadPosition(pos) // resume where the learner stopped
+		}
 		m.stripLessonFromChat(text)
 		return
 	}
@@ -2686,7 +2753,17 @@ func (m Model) saveState() {
 	if m.current.ID != "" {
 		_ = m.deps.Store.Save(m.current.ID, m.editor.Value())
 	}
+	m.recordReadPos()
 	_ = m.deps.Progress.Save()
+}
+
+// recordReadPos notes how far the learner has read the lecture in the lesson
+// pane (in memory; saveState and the next topic switch persist it).
+func (m Model) recordReadPos() {
+	if m.lessonShownID == "" || m.deps.Progress == nil {
+		return
+	}
+	m.deps.Progress.SetReadPos(m.lessonShownID, m.lesson.readPosition())
 }
 
 // configReloadMsg is delivered after the external config editor exits.
@@ -3493,8 +3570,13 @@ func (m Model) statusView() string {
 		hints = "h/l pane · z zoom · esc cancel"
 	case m.focus == paneLesson && m.lessonEditing:
 		hints = "⌃s/:w save · esc/:q back"
+	case m.focus == paneLesson && m.lesson.outlineOpen:
+		hints = "j/k move · enter jump · esc close"
 	case m.focus == paneLesson:
-		hints = "/ search · gd follow link · ⌃o back · v select · ,ff jump · i edit"
+		hints = "/ search · gO outline · ga ask · gc capture · gd link · ,ff jump · i edit"
+		if p := m.lesson.progressLabel(); p != "" {
+			hints = p + "  ·  " + hints
+		}
 	case m.focus == paneChat && m.chatCentric():
 		hints = "enter send · :submit grade answer · ⌥o copy · :view code"
 	case m.focus == paneChat:

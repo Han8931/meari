@@ -149,6 +149,8 @@ var (
 
 	// chatSearchStyle marks the current "/" match in the lecture pane.
 	chatSearchStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("232")).Background(lipgloss.Color("222"))
+	// chatSearchAllStyle marks the other "/" matches on screen (hlsearch).
+	chatSearchAllStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("232")).Background(lipgloss.Color("180"))
 
 	// noticeStyle renders transient command feedback in the status bar (copy
 	// confirmations, resize/fold notices, unknown commands…).

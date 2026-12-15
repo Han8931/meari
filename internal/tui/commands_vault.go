@@ -176,6 +176,17 @@ var vaultKeySections = []helpSection{
 		{"mouse", "click focuses · drag copies · wheel scrolls"},
 		{"⌃c", "quit"},
 	}},
+	{"Reading view (:read)", [][2]string{
+		{"h j k l · w b · gg G", "move (counts too: 5j, 3w)"},
+		{"click", "put the cursor there"},
+		{"H M L · zz zt zb", "top / middle / bottom of screen · scroll cursor there"},
+		{"]] [[ · gO", "next / previous heading · outline of headings"},
+		{"v … y · yy · yip", "copy selection · line · paragraph or code block"},
+		{"/ · n N", "search (all matches lit), next / previous"},
+		{"ga · gc", "ask meari about the paragraph (or selection) · capture it to notes"},
+		{"gd", "follow the [[wikilink]] under the cursor"},
+		{"i · esc", "back to editing (esc clears a search first)"},
+	}},
 	{"Notes tree", [][2]string{
 		{"j k · enter", "move · open note / fold folder"},
 		{"space", "mark for a batch operation"},

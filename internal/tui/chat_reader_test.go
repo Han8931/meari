@@ -76,7 +76,7 @@ func TestReaderSearch(t *testing.T) {
 	c := newLessonPane()
 	c.focused = true
 	c.setSize(40, 6)
-	c.setLesson("apple\n\nbanana\n\napricot\n\ncherry") // one paragraph each
+	c.setLesson("banana\n\napple\n\napricot\n\ncherry") // one paragraph each
 
 	if !c.search("ap", true) {
 		t.Fatal("search should find the first 'ap'")

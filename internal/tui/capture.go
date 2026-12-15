@@ -13,6 +13,7 @@ package tui
 import (
 	"strings"
 
+	"meari/internal/core"
 	"meari/internal/tutor"
 	"meari/internal/vault"
 )
@@ -120,4 +121,40 @@ func hasNotesSection(body string) bool {
 		}
 	}
 	return false
+}
+
+// formatPassage renders a passage the reader captured (gc) as a quote block,
+// or a fenced block for code, so it stands apart from the learner's own words.
+func formatPassage(text string, code bool) string {
+	text = strings.TrimRight(text, "\n")
+	if strings.TrimSpace(text) == "" {
+		return ""
+	}
+	if code {
+		return "```\n" + text + "\n```"
+	}
+	lines := strings.Split(strings.TrimSpace(text), "\n")
+	for i, l := range lines {
+		if strings.TrimSpace(l) == "" {
+			lines[i] = ">"
+		} else {
+			lines[i] = "> " + l
+		}
+	}
+	return strings.Join(lines, "\n")
+}
+
+// saveCapture appends block to the companion note for lectureTitle, creating
+// the note on its first capture, and returns its path and new body.
+func saveCapture(svc *core.Service, lectureTitle, block string) (path, body string, err error) {
+	path = companionPath(lectureTitle)
+	body = newCompanionBody(lectureTitle)
+	if n, err := svc.OpenNote(path); err == nil {
+		body = n.Body
+	}
+	body = appendCapture(body, block)
+	if _, err := svc.SaveNote(path, body); err != nil {
+		return path, body, err
+	}
+	return path, body, nil
 }

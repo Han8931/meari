@@ -825,6 +825,9 @@ func (m VaultModel) handleMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 					m.dragReader = true
 					lx, ly := m.readerLocal(msg.X, msg.Y)
 					m.reader.startSelect(lx, ly)
+					if !m.reader.outlineOpen {
+						m.reader.placeCursorAt(lx, ly) // a click puts the reader cursor there
+					}
 					break
 				}
 				lx, ly := m.editorLocal(msg.X, msg.Y)
@@ -1033,6 +1036,16 @@ func (m VaultModel) updateCmdLine(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		raw := strings.TrimSpace(m.cmdLine.Value())
 		mode, old := m.promptMode, m.promptOld
 		m.closeCmdLine()
+		if mode == "search" { // "/" over the reading view
+			if raw != "" {
+				if m.reader.search(raw, true) {
+					m.flash(m.reader.matchStatus())
+				} else {
+					m.flash("no match for \"" + raw + "\"")
+				}
+			}
+			return m, nil
+		}
 		if mode != "" {
 			return m.runNodePrompt(mode, old, raw)
 		}
@@ -2445,8 +2458,13 @@ func (m VaultModel) statusView() string {
 		hints = "h/l pane · z zoom · esc cancel"
 	case m.studyMode:
 		hints = ":grade check answer · :answer model answer · :done finish"
+	case m.focus == paneEditor && m.reading && m.reader.outlineOpen:
+		hints = "j/k move · enter jump · esc close"
 	case m.focus == paneEditor && m.reading:
-		hints = "i edit · / search · gd follow link · v select y copy · } next paragraph"
+		hints = "i edit · / search · gO outline · ga ask · gc capture · gd link · yy/yip copy"
+		if p := m.reader.progressLabel(); p != "" {
+			hints = p + "  ·  " + hints
+		}
 	case m.focus == paneSidebar:
 		hints = "enter open · space mark · m add/move/delete · r refresh · ? help"
 	case m.focus == paneEditor:
@@ -2729,19 +2747,37 @@ func (m VaultModel) updateReader(msg tea.KeyMsg, leader bool) (tea.Model, tea.Cm
 		}
 		return m, nil
 	}
+	if m.reader.outlineOpen || m.reader.readerPending() {
+		// The outline, or the second key of ga / gO / yip / zt …, is the reader's.
+		return m.routeReaderKey(msg)
+	}
 	switch msg.String() {
 	case ":":
 		return m.openCmdLineWith("")
+	case "/":
+		m.cmdMode = true
+		m.promptMode = "search"
+		m.cmdLine.Prompt = "/"
+		m.cmdLine.SetValue("")
+		return m, m.cmdLine.Focus()
 	case ",":
 		m.pendingLeader = true
 		return m, nil
 	case "i", "a", "e":
 		return m.leaveReading()
 	case "esc":
-		if !m.reader.docVisual && !m.reader.sel.active {
+		// Esc peels one layer at a time: a selection, then search highlights,
+		// then back to the editor.
+		if !m.reader.docVisual && !m.reader.sel.active && !m.reader.hlSearch {
 			return m.leaveReading()
 		}
 	}
+	return m.routeReaderKey(msg)
+}
+
+// routeReaderKey hands a key to the reader and acts on what it raised: a
+// notice to flash, a [[wikilink]] to follow (gd), or a passage request (ga/gc).
+func (m VaultModel) routeReaderKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	m.reader, cmd = m.reader.Update(msg)
 	if n := m.reader.readerNotice; n != "" {
@@ -2758,5 +2794,39 @@ func (m VaultModel) updateReader(msg tea.KeyMsg, leader bool) (tea.Model, tea.Cm
 		m.flash("→ " + t)
 		return m, tea.Batch(cmd, vOpenCmd(m.svc, path))
 	}
+	if r := m.reader.request; r.kind != "" {
+		m.reader.request = readerRequest{}
+		switch r.kind {
+		case "ask": // ga: discuss this passage with the tutor
+			m.cmdSel = &editor.Selection{Text: r.text}
+			tm, cmd2 := m.cmdAsk("")
+			return tm, tea.Batch(cmd, cmd2)
+		case "capture": // gc: keep it in the companion note
+			return m.capturePassage(r.text, r.code)
+		}
+	}
 	return m, cmd
+}
+
+// capturePassage (gc in the reader) appends a passage of the open note to its
+// companion note in "My Notes/", alongside captured Q&A.
+func (m VaultModel) capturePassage(text string, code bool) (tea.Model, tea.Cmd) {
+	title := m.currentTitle
+	if strings.TrimSpace(title) == "" {
+		title = m.current
+	}
+	if strings.TrimSpace(title) == "" {
+		m.flash("open a note first")
+		return m, nil
+	}
+	path, body, err := saveCapture(m.svc, title, formatPassage(text, code))
+	if err != nil {
+		m.flash("could not save notes: " + err.Error())
+		return m, nil
+	}
+	if path == m.current { // capturing from the companion note itself
+		m.editor.SetValue(body)
+	}
+	m.flash("✓ captured passage to " + path)
+	return m, vListCmd(m.svc)
 }

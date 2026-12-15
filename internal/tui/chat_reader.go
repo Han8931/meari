@@ -39,11 +39,26 @@ func (c chatModel) curRunes() []rune { return []rune(c.lineText(c.curLine)) }
 // coordinate space chatSelection / overlaySelection speak.
 func (c chatModel) cursorCell() (line, cell int) {
 	runes := c.curRunes()
+	if c.noInput && strings.TrimSpace(string(runes)) == "" {
+		// A blank line has no text to sit on: park the cursor at the text
+		// column's left edge, not out in the centering margin.
+		return c.curLine, c.textMargin()
+	}
 	col := c.curCol
 	if col > len(runes) {
 		col = len(runes)
 	}
 	return c.curLine, runewidth.StringWidth(string(runes[:col]))
+}
+
+// textMargin is the document pane's left margin in cells — the blank gutter
+// renderDocument puts before every line to center the text column.
+func (c chatModel) textMargin() int {
+	if !c.noInput || c.w <= 0 {
+		return 0
+	}
+	_, margin := readerLayout(c.w)
+	return margin
 }
 
 // clampCursor keeps the cursor on a real cell: a valid line, and a column within
@@ -54,12 +69,24 @@ func (c *chatModel) clampCursor() {
 		return
 	}
 	c.curLine = clampInt(c.curLine, 0, len(c.contentLines)-1)
-	n := len(c.curRunes())
+	runes := c.curRunes()
+	n := len(runes)
 	if n == 0 {
 		c.curCol = 0
 		return
 	}
-	c.curCol = clampInt(c.curCol, 0, n-1)
+	lo, hi := 0, n-1
+	if c.noInput {
+		// The document pane pads lines with a centering margin on the left and
+		// (code panels) fill on the right; keep the cursor on the text itself.
+		first, last, ok := c.textSpan(c.curLine)
+		if !ok { // all padding: drawn at the margin by cursorCell
+			c.curCol = 0
+			return
+		}
+		lo, hi = min(c.textMargin(), first), last
+	}
+	c.curCol = clampInt(c.curCol, lo, hi)
 }
 
 func clampInt(v, lo, hi int) int {
@@ -80,6 +107,13 @@ func clampInt(v, lo, hi int) int {
 func (c *chatModel) readerKey(msg tea.KeyMsg) {
 	c.readerNotice = ""
 	key := msg.String()
+	if c.outlineOpen {
+		c.outlineKey(key)
+		return
+	}
+	if c.readerPrefixKey(key) {
+		return
+	}
 	// A pending f/F/t/T consumes the next key as its target character.
 	if c.readerFindPending != 0 {
 		op := c.readerFindPending
@@ -105,6 +139,23 @@ func (c *chatModel) readerKey(msg tea.KeyMsg) {
 			} else {
 				c.readerNotice = "no [[link]] under the cursor"
 			}
+		case "O": // gO: the heading outline
+			c.openOutline()
+		case "a", "c": // ga: ask the tutor about it · gc: capture it to notes
+			text, ok := c.passage()
+			if !ok {
+				c.readerNotice = "put the cursor on a paragraph (or select text with v) first"
+				break
+			}
+			c.request = readerRequest{
+				kind: map[string]string{"a": "ask", "c": "capture"}[key],
+				text: text,
+				code: !c.docVisual && c.kindOf(c.curLine) == lkCode,
+			}
+			if c.docVisual {
+				c.docVisual = false
+				c.clearSelect()
+			}
 		}
 		return
 	}
@@ -122,9 +173,22 @@ func (c *chatModel) readerKey(msg tea.KeyMsg) {
 	case "l", "right":
 		c.curCol += n
 	case "j", "down":
-		c.curLine += n
+		c.moveVert(n)
+		c.afterVertical()
+		return
 	case "k", "up":
-		c.curLine -= n
+		c.moveVert(-n)
+		c.afterVertical()
+		return
+	case "H", "M", "L":
+		c.screenLine(key[0], n)
+	case "z":
+		c.pendingReaderZ = true
+		return
+	case "]", "[":
+		c.pendingReaderBracket = []rune(key)[0]
+		c.readerCount = n // carry the count to the second key
+		return
 	case "w":
 		for i := 0; i < n; i++ {
 			c.wordForward()
@@ -151,6 +215,9 @@ func (c *chatModel) readerKey(msg tea.KeyMsg) {
 		c.firstNonBlank()
 	case "$":
 		c.curCol = len(c.curRunes()) // clamped to last char in afterMotion
+		c.afterMotion()
+		c.wantCell = wantEOL // j/k keep sticking to line ends
+		return
 	case "g":
 		c.pendingReaderG = true
 		return
@@ -177,6 +244,9 @@ func (c *chatModel) readerKey(msg tea.KeyMsg) {
 		if c.docVisual {
 			c.docVisual = false
 			c.clearSelect()
+		} else {
+			c.hlSearch = false // like :noh — n / N still remember the pattern
+			c.searchMatchCol, c.searchMatchLen = -1, 0
 		}
 		return
 	case "y":
@@ -184,13 +254,15 @@ func (c *chatModel) readerKey(msg tea.KeyMsg) {
 			c.readerNotice = copySelection(c)
 			c.docVisual = false
 			c.clearSelect()
+			return
 		}
+		c.pendingReaderY = true // yy / yip
 		return
 	case "n":
-		c.search("", true)
+		c.searchAndReport(true)
 		return
 	case "N":
-		c.search("", false)
+		c.searchAndReport(false)
 		return
 	case "ctrl+e": // scroll the view down a line, cursor following (Vim ⌃e)
 		for i := 0; i < n; i++ {
@@ -211,6 +283,96 @@ func (c *chatModel) readerKey(msg tea.KeyMsg) {
 		return
 	}
 	c.afterMotion()
+	c.wantCell = -1 // a sideways move sets a new column for j/k to keep
+}
+
+// afterVertical finishes a j/k move: like afterMotion, but the sticky column
+// survives so the next j/k returns to it.
+func (c *chatModel) afterVertical() {
+	want := c.wantCell
+	c.afterMotion()
+	c.wantCell = want
+}
+
+// readerPrefixKey completes a two-key command whose first key armed a pending
+// flag: zz/zt/zb, yy/yip, and ]]/[[. Reports whether it consumed the key.
+func (c *chatModel) readerPrefixKey(key string) bool {
+	switch {
+	case c.pendingReaderZ:
+		c.pendingReaderZ = false
+		c.readerCount = 0
+		switch key {
+		case "z", ".":
+			c.scrollCursorTo('z')
+		case "t", "enter":
+			c.scrollCursorTo('t')
+		case "b", "-":
+			c.scrollCursorTo('b')
+		}
+		return true
+	case c.pendingReaderYI:
+		c.pendingReaderY, c.pendingReaderYI = false, false
+		c.readerCount = 0
+		if key == "p" {
+			if text, ok := c.paragraphText(c.curLine); ok {
+				what := "paragraph"
+				if c.kindOf(c.curLine) == lkCode {
+					what = "code block"
+				}
+				c.copyText(text, what)
+			} else {
+				c.readerNotice = "no paragraph under the cursor"
+			}
+		}
+		return true
+	case c.pendingReaderY:
+		switch key {
+		case "y":
+			c.pendingReaderY = false
+			n := max(1, c.readerCount)
+			c.readerCount = 0
+			var lines []string
+			for i := c.curLine; i < min(c.curLine+n, len(c.contentLines)); i++ {
+				lines = append(lines, c.lineCopyText(i))
+			}
+			what := "line"
+			if len(lines) > 1 {
+				what = itoa(len(lines)) + " lines"
+			}
+			c.copyText(strings.Join(lines, "\n"), what)
+		case "i":
+			c.pendingReaderYI = true
+		default:
+			c.pendingReaderY = false
+			c.readerCount = 0
+		}
+		return true
+	case c.pendingReaderBracket != 0:
+		first := c.pendingReaderBracket
+		c.pendingReaderBracket = 0
+		n := max(1, c.readerCount)
+		c.readerCount = 0
+		if len(key) == 1 && rune(key[0]) == first {
+			dir := 1
+			if first == '[' {
+				dir = -1
+			}
+			c.jumpHeading(dir, n)
+			c.afterMotion()
+			c.wantCell = -1
+		}
+		return true
+	}
+	return false
+}
+
+// searchAndReport runs n / N and reports the match position ("/q  3/11").
+func (c *chatModel) searchAndReport(forward bool) {
+	if c.search("", forward) {
+		c.readerNotice = c.matchStatus()
+	} else if c.searchQuery != "" {
+		c.readerNotice = "no match for \"" + c.searchQuery + "\""
+	}
 }
 
 // afterMotion normalizes state after a cursor move: clamp, drop any stale search
@@ -248,7 +410,8 @@ func (c *chatModel) cursorParagraph(dir int) {
 		}
 		i = max(i, 0)
 	}
-	c.curLine, c.curCol = i, 0
+	c.curLine = i
+	c.firstNonBlank()
 }
 
 // readerFind moves the cursor to the n-th f/F/t/T target on the current line;
@@ -325,16 +488,25 @@ func flipFind(op rune) rune {
 }
 
 func (c *chatModel) firstNonBlank() {
-	runes := c.curRunes()
-	i := 0
-	for i < len(runes) && isSpaceRune(runes[i]) {
-		i++
+	if first, _, ok := c.textSpan(c.curLine); ok {
+		c.curCol = first
+		return
 	}
-	c.curCol = i
+	c.curCol = 0
 }
 
-func (c *chatModel) gotoDocTop()    { c.curLine, c.curCol = 0, 0 }
-func (c *chatModel) gotoDocBottom() { c.curLine, c.curCol = len(c.contentLines)-1, 0 }
+func (c *chatModel) gotoDocTop() {
+	c.curLine = 0
+	c.firstNonBlank()
+}
+
+func (c *chatModel) gotoDocBottom() {
+	c.curLine = len(c.contentLines) - 1
+	for c.curLine > 0 && c.isDecor(c.curLine) { // the last row of a closing code panel
+		c.curLine--
+	}
+	c.firstNonBlank()
+}
 
 // --- word motions (whitespace-delimited, spanning line breaks) ---
 
@@ -352,6 +524,9 @@ func (c *chatModel) wordForward() {
 		return
 	}
 	for li := c.curLine + 1; li < len(c.contentLines); li++ {
+		if c.isDecor(li) { // underlines, rules, code panel edges aren't words
+			continue
+		}
 		nr := []rune(c.lineText(li))
 		if len(nr) == 0 {
 			c.curLine, c.curCol = li, 0
@@ -383,6 +558,9 @@ func (c *chatModel) wordBack() {
 		return
 	}
 	for li := c.curLine - 1; li >= 0; li-- {
+		if c.isDecor(li) {
+			continue
+		}
 		pr := []rune(c.lineText(li))
 		if len(pr) == 0 {
 			c.curLine, c.curCol = li, 0
@@ -417,6 +595,9 @@ func (c *chatModel) wordEnd() {
 		return
 	}
 	for li := c.curLine + 1; li < len(c.contentLines); li++ {
+		if c.isDecor(li) { // underlines, rules, code panel edges aren't words
+			continue
+		}
 		nr := []rune(c.lineText(li))
 		j := 0
 		for j < len(nr) && isSpaceRune(nr[j]) {
@@ -531,6 +712,8 @@ func (c *chatModel) setMatch(li, byteIdx int) {
 	c.curCol = utf8.RuneCountInString(line[:byteIdx])
 	c.searchMatchCol = c.curCol
 	c.searchMatchLen = utf8.RuneCountInString(c.searchQuery)
+	c.hlSearch = true
+	c.wantCell = -1
 	c.clampCursor()
 	if c.docVisual {
 		c.updateDocSelectionHead()
@@ -597,9 +780,7 @@ func (c chatModel) overlayCursor(view string) string {
 		row := rows[r]
 		w := ansi.StringWidth(row)
 		if cellLo >= w { // cursor past the rendered text: show it as a trailing block
-			if cellLo == w {
-				rows[r] = row + st.Render(" ")
-			}
+			rows[r] = row + strings.Repeat(" ", cellLo-w) + st.Render(" ")
 			return
 		}
 		if cellHi > w {
@@ -611,6 +792,21 @@ func (c chatModel) overlayCursor(view string) string {
 		rows[r] = ansi.Cut(row, 0, cellLo) +
 			st.Render(ansi.Strip(ansi.Cut(row, cellLo, cellHi))) +
 			ansi.Cut(row, cellHi, w)
+	}
+	if c.hlSearch && c.searchQuery != "" { // every match on screen, dimmer than the current one
+		qn := utf8.RuneCountInString(c.searchQuery)
+		for r := range rows {
+			abs := c.vp.YOffset + r
+			if abs >= len(c.contentLines) {
+				break
+			}
+			runes := []rune(c.lineText(abs))
+			for _, col := range c.matchCols(abs) {
+				lo := runewidth.StringWidth(string(runes[:min(col, len(runes))]))
+				hi := runewidth.StringWidth(string(runes[:min(col+qn, len(runes))]))
+				paint(abs, lo, hi, chatSearchAllStyle)
+			}
+		}
 	}
 	if c.searchMatchCol >= 0 && c.searchMatchLen > 0 {
 		runes := c.curRunes()

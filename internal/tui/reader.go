@@ -40,24 +40,75 @@ func readerLayout(w int) (textW, margin int) {
 	return textW, (w - textW) / 2
 }
 
+// lineKind classifies a rendered document row, so the reader's motions and
+// copies can tell prose from code and skip purely decorative rows.
+type lineKind uint8
+
+const (
+	lkBlank   lineKind = iota // an empty spacer row
+	lkText                    // prose, list items, quotes, tables
+	lkHeading                 // a heading's text (level on its first row)
+	lkDecor                   // ornament only: an h1 underline, a rule, a code panel's label/bottom row
+	lkCode                    // a row of code inside a code panel
+)
+
+// docLine is the per-row metadata renderDocumentMeta returns alongside the text.
+type docLine struct {
+	kind  lineKind
+	level int // heading level on a heading's FIRST row; 0 everywhere else
+}
+
 // renderDocument renders markdown src into styled lines for a pane w cells
 // wide. codeLang colors unlabeled fences (the course's language).
 func renderDocument(src string, w int, codeLang string) string {
+	s, _ := renderDocumentMeta(src, w, codeLang)
+	return s
+}
+
+// renderDocumentMeta is renderDocument plus one docLine per output row.
+func renderDocumentMeta(src string, w int, codeLang string) (string, []docLine) {
 	textW, margin := readerLayout(w)
 	pad := strings.Repeat(" ", margin)
 	var out []string
-	emit := func(lines ...string) {
+	var meta []docLine
+	push := func(ln string, d docLine) {
+		if ln == "" {
+			out, meta = append(out, ""), append(meta, docLine{})
+			return
+		}
+		out, meta = append(out, pad+ln), append(meta, d)
+	}
+	emitKind := func(k lineKind, lines ...string) {
 		for _, ln := range lines {
-			if ln == "" {
-				out = append(out, "")
-			} else {
-				out = append(out, pad+ln)
-			}
+			push(ln, docLine{kind: k})
 		}
 	}
+	emit := func(lines ...string) { emitKind(lkText, lines...) }
+	spacer := func() { push("", docLine{}) }
 	blank := func() { // at most one blank line between blocks, none at the top
 		if len(out) > 0 && out[len(out)-1] != "" {
-			out = append(out, "")
+			spacer()
+		}
+	}
+	emitCode := func(rows []string) { // label row, code rows, bottom padding row
+		for i, r := range rows {
+			k := lkCode
+			if i == 0 || i == len(rows)-1 {
+				k = lkDecor
+			}
+			push(r, docLine{kind: k})
+		}
+	}
+	emitHeading := func(rows []string, level int) {
+		for i, r := range rows {
+			d := docLine{kind: lkHeading}
+			if i == 0 {
+				d.level = level
+			}
+			if level == 1 && i == len(rows)-1 && len(rows) > 1 { // the ━━━ underline
+				d = docLine{kind: lkDecor}
+			}
+			push(r, d)
 		}
 	}
 
@@ -91,7 +142,7 @@ func renderDocument(src string, w int, codeLang string) string {
 				lang = codeLang
 			}
 			blank()
-			emit(codePanel(code, lang, textW)...)
+			emitCode(codePanel(code, lang, textW))
 			continue
 		}
 		if t == "" {
@@ -104,18 +155,18 @@ func renderDocument(src string, w int, codeLang string) string {
 			level := len(m[1])
 			blank()
 			if level <= 2 && len(out) > 0 {
-				out = append(out, "") // extra air above a section
+				spacer() // extra air above a section
 			}
-			emit(headingLines(m[2], level, textW)...)
-			out = append(out, "")
+			emitHeading(headingLines(m[2], level, textW), level)
+			spacer()
 			continue
 		}
 		// Horizontal rule.
 		if isRule(t) {
 			flushPara()
 			blank()
-			emit(readRule.Render(strings.Repeat("─", textW)))
-			out = append(out, "")
+			emitKind(lkDecor, readRule.Render(strings.Repeat("─", textW)))
+			spacer()
 			continue
 		}
 		// Tables.
@@ -150,7 +201,7 @@ func renderDocument(src string, w int, codeLang string) string {
 		if m := listMatch(ln); m != nil {
 			flushPara()
 			if len(out) > 0 && out[len(out)-1] != "" && !isListLine(lines, i-1) {
-				out = append(out, "")
+				spacer()
 			}
 			body := m.text
 			for i+1 < len(lines) {
@@ -176,16 +227,16 @@ func renderDocument(src string, w int, codeLang string) string {
 				code = code[:len(code)-1]
 			}
 			blank()
-			emit(codePanel(code, codeLang, textW)...)
+			emitCode(codePanel(code, codeLang, textW))
 			continue
 		}
 		para = append(para, t)
 	}
 	flushPara()
 	for len(out) > 0 && out[len(out)-1] == "" {
-		out = out[:len(out)-1]
+		out, meta = out[:len(out)-1], meta[:len(meta)-1]
 	}
-	return strings.Join(out, "\n")
+	return strings.Join(out, "\n"), meta
 }
 
 func isRule(t string) bool {

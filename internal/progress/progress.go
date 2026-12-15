@@ -16,6 +16,9 @@ type State struct {
 	Challenges map[string]*Entry `json:"challenges"`
 	Topics     map[string]string `json:"topics"` // topicID -> "in_progress" | "done"
 	Last       *Session          `json:"last,omitempty"`
+	// Reading is where the learner stopped in each lecture, as a fraction of
+	// the document (0-1000) so it survives re-wrapping at another width.
+	Reading map[string]int `json:"reading,omitempty"`
 
 	path string
 }
@@ -82,6 +85,21 @@ func (s *State) SetLast(lang, level, topicID, title string) {
 	s.Last = &Session{Lang: lang, Level: level, TopicID: topicID, Title: title}
 }
 
+// ReadPos returns the saved reading position for a lecture (0 = the top).
+func (s *State) ReadPos(id string) int { return s.Reading[id] }
+
+// SetReadPos records the reading position for a lecture; 0 forgets it.
+func (s *State) SetReadPos(id string, pos int) {
+	if pos <= 0 {
+		delete(s.Reading, id)
+		return
+	}
+	if s.Reading == nil {
+		s.Reading = map[string]int{}
+	}
+	s.Reading[id] = pos
+}
+
 // Reset wipes all recorded learning history — challenge attempts, topic
 // completion, and the resume point — and persists the cleared state. It backs
 // the ":clear progress" command, so the change is durable, not just in-memory.
@@ -89,6 +107,7 @@ func (s *State) Reset() error {
 	s.Challenges = map[string]*Entry{}
 	s.Topics = map[string]string{}
 	s.Last = nil
+	s.Reading = nil
 	return s.Save()
 }
 

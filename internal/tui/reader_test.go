@@ -113,3 +113,41 @@ func TestReaderInlineEscapes(t *testing.T) {
 		}
 	}
 }
+
+// In a wide pane the document is centered behind a blank margin; the reader
+// cursor must start on the text, and 0 / blank lines must not drop it into
+// the margin.
+func TestReaderCursorStaysOutOfMargin(t *testing.T) {
+	c := newChat()
+	c.noInput = true
+	c.focused = true
+	c.setSize(140, 30)
+	c.setLesson("# Title\n\nSome prose here.\n\n```go\nfunc x() {}\n```\n")
+	_, margin := readerLayout(140)
+	if margin < 2 {
+		t.Fatalf("test needs a wide margin, got %d", margin)
+	}
+	if _, cell := c.cursorCell(); cell != margin {
+		t.Fatalf("initial cursor cell = %d, want the text's left edge %d", cell, margin)
+	}
+	c.readerKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("$")})
+	c.readerKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("0")})
+	if _, cell := c.cursorCell(); cell != margin {
+		t.Fatalf("after 0 cursor cell = %d, want %d", cell, margin)
+	}
+	c.readerKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("j")}) // over the underline, onto the blank line
+	if c.lineText(c.curLine) != "" {
+		t.Fatalf("expected a blank line at %d", c.curLine)
+	}
+	if _, cell := c.cursorCell(); cell != margin {
+		t.Fatalf("blank-line cursor cell = %d, want %d", cell, margin)
+	}
+	// $ on a code-panel row stops at the last character, not the panel fill.
+	for c.curLine < len(c.contentLines) && !strings.Contains(c.lineText(c.curLine), "func x()") {
+		c.readerKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("j")})
+	}
+	c.readerKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("$")})
+	if r := c.curRunes()[c.curCol]; r != '}' {
+		t.Fatalf("$ on code row landed on %q, want '}'", r)
+	}
+}

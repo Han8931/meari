@@ -5,7 +5,8 @@ this file tracks concrete, actionable items. Check things off as they land.
 
 ## Quick wins
 
-- [ ] Reading progress (80%, 90%...)
+- [x] Reading progress — `63% · §2/5` in the status bar of the lecture pane / :read view;
+      each lecture reopens where you stopped (`progress.json` → `reading`)
 - [x] Lecture update feature — `:capture` / `:capture all` save chat Q&A to a linked
       companion note (`My Notes/<Lecture>.md`), leaving the lecture untouched;
       `:weave [instruction]` reorganizes that note into coherent subject-grouped
