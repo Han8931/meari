@@ -103,7 +103,7 @@ func TestVaultCourseCommandOffline(t *testing.T) {
 	// Pump the progress channel until completion.
 	progress := 0
 	for i := 0; i < 100; i++ {
-		msg := cmd()
+		msg := execSkipTicks(cmd)
 		if done, ok := msg.(vCourseDoneMsg); ok {
 			if done.err != nil {
 				t.Fatalf("build failed: %v", done.err)

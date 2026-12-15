@@ -17,6 +17,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"gopkg.in/yaml.v3"
@@ -55,6 +56,43 @@ var knownFrontmatterKeys = map[string]bool{
 // Vault is a rooted directory of markdown notes.
 type Vault struct {
 	root string
+
+	// cache holds each parsed note with the mtime and size it was read at, so
+	// List re-reads only files that changed. Every core lookup lists the whole
+	// vault, which on a slow disk (a VM, a network share) turned each open
+	// into a visible freeze when every file was read and parsed every time.
+	mu    sync.Mutex
+	cache map[string]cachedNote
+}
+
+// cachedNote is a parsed note plus the file stamp it was parsed from.
+type cachedNote struct {
+	mod  time.Time
+	size int64
+	note Note
+}
+
+// clone copies a note deeply enough that a caller editing Tags or Extra
+// can't reach into the cache.
+func (n Note) clone() Note {
+	if n.Tags != nil {
+		n.Tags = append([]string(nil), n.Tags...)
+	}
+	if n.Extra != nil {
+		extra := make(map[string]any, len(n.Extra))
+		for k, v := range n.Extra {
+			extra[k] = v
+		}
+		n.Extra = extra
+	}
+	return n
+}
+
+// forget drops a cached note so the next List re-reads it from disk.
+func (v *Vault) forget(relPath string) {
+	v.mu.Lock()
+	delete(v.cache, filepath.ToSlash(relPath))
+	v.mu.Unlock()
 }
 
 // Open returns a Vault rooted at dir, creating the directory if needed.
@@ -197,6 +235,7 @@ func (v *Vault) Write(n Note) (Note, error) {
 	if err := os.MkdirAll(filepath.Dir(abs), 0o755); err != nil {
 		return Note{}, err
 	}
+	v.forget(n.RelPath) // even if the write fails part-way, don't trust the cache
 	if err := fsutil.WriteFileAtomic(abs, n.Marshal(), 0o644); err != nil {
 		return Note{}, err
 	}
@@ -207,6 +246,9 @@ func (v *Vault) Write(n Note) (Note, error) {
 // List walks the vault and returns every markdown note, sorted by RelPath.
 // Dot-directories (e.g. ".meari") are skipped so app-managed files never appear.
 func (v *Vault) List() ([]Note, error) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	fresh := make(map[string]cachedNote, len(v.cache))
 	var notes []Note
 	err := filepath.WalkDir(v.root, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
@@ -226,6 +268,19 @@ func (v *Vault) List() ([]Note, error) {
 			return err
 		}
 		rel = filepath.ToSlash(rel)
+		info, err := d.Info()
+		if err != nil {
+			return err
+		}
+		// Unchanged since the last walk (same mtime and size): reuse the parse.
+		// A file touched in the last moments is re-read anyway, in case the
+		// file system only keeps whole-second mtimes and a same-size edit hid.
+		if c, ok := v.cache[rel]; ok && c.mod.Equal(info.ModTime()) && c.size == info.Size() &&
+			time.Since(info.ModTime()) > 2*time.Second {
+			fresh[rel] = c
+			notes = append(notes, c.note.clone())
+			return nil
+		}
 		raw, err := os.ReadFile(path)
 		if err != nil {
 			return err
@@ -235,15 +290,15 @@ func (v *Vault) List() ([]Note, error) {
 			return err
 		}
 		n.Path = path
-		if info, err := d.Info(); err == nil {
-			n.Modified = info.ModTime()
-		}
+		n.Modified = info.ModTime()
+		fresh[rel] = cachedNote{mod: info.ModTime(), size: info.Size(), note: n.clone()}
 		notes = append(notes, n)
 		return nil
 	})
 	if err != nil {
 		return nil, err
 	}
+	v.cache = fresh // deleted and renamed files drop out here
 	sort.Slice(notes, func(i, j int) bool { return notes[i].RelPath < notes[j].RelPath })
 	return notes, nil
 }

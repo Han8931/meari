@@ -180,6 +180,7 @@ type VaultModel struct {
 	pending  int
 	loadKind string
 	spin     spinner.Model
+	spinning bool // a spinner tick chain is running (only while pending > 0)
 	err      error
 
 	// notice is transient command feedback shown in the status bar.
@@ -247,7 +248,7 @@ func newVaultModel(svc *core.Service, cfg config.Config) VaultModel {
 }
 
 func (m VaultModel) Init() tea.Cmd {
-	return tea.Batch(m.spin.Tick, vListCmd(m.svc))
+	return vListCmd(m.svc) // the spinner starts on demand (see Update)
 }
 
 // Update runs one message through the vault, then keeps the :read view in
@@ -266,7 +267,7 @@ func (m VaultModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			vm.refreshReader(vm.current == vm.readerPath)
 		}
 	}
-	return vm, cmd
+	return vm, startSpinner(&vm.spinning, vm.pending, vm.spin, cmd)
 }
 
 func (m VaultModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -285,6 +286,8 @@ func (m VaultModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.chat.tickBusy()
 		} else {
 			m.chat.setBusy("")
+			m.spinning = false // idle: let the tick chain end
+			return m, nil
 		}
 		return m, cmd
 

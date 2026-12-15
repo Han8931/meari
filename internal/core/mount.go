@@ -34,10 +34,16 @@ func (s *Service) coursesVault(create bool) (*vault.Vault, bool) {
 			return nil, false
 		}
 	}
+	s.mountMu.Lock()
+	defer s.mountMu.Unlock()
+	if s.coursesV != nil && s.coursesVDir == s.coursesDir {
+		return s.coursesV, true // reuse it: the vault caches parsed notes
+	}
 	v, err := vault.Open(s.coursesDir)
 	if err != nil {
 		return nil, false
 	}
+	s.coursesV, s.coursesVDir = v, s.coursesDir
 	return v, true
 }
 

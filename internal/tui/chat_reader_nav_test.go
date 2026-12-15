@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/charmbracelet/bubbles/spinner"
 	tea "github.com/charmbracelet/bubbletea"
 
 	"meari/internal/tutor"
@@ -258,4 +259,49 @@ func TestCourseLessonAskAboutParagraph(t *testing.T) {
 	if !strings.Contains(hist[len(hist)-1].Content, "Closing words.") {
 		t.Fatal("the excerpt should ride along with the next question")
 	}
+}
+
+// The busy spinner ticks only while work is pending; an idle app stays quiet
+// instead of re-rendering ten times a second.
+func TestSpinnerOnlyWhileBusy(t *testing.T) {
+	m := readyModel(t)
+	if m.spinning {
+		t.Fatal("an idle app must not run the spinner")
+	}
+	m.pending = 1
+	tm, cmd := m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
+	m = tm.(Model)
+	if !m.spinning || cmd == nil {
+		t.Fatal("pending work should start the spinner")
+	}
+	m.pending = 0
+	tm, cmd = m.Update(m.spin.Tick())
+	m = tm.(Model)
+	if m.spinning || cmd != nil {
+		t.Fatal("an idle tick should end the chain")
+	}
+}
+
+// execSkipTicks runs cmd and returns its message, unpacking a tea.Batch and skipping
+// the busy spinner's ticks, which Update batches alongside real work.
+func execSkipTicks(cmd tea.Cmd) tea.Msg {
+	if cmd == nil {
+		return nil
+	}
+	msg := cmd()
+	batch, ok := msg.(tea.BatchMsg)
+	if !ok {
+		return msg
+	}
+	for _, c := range batch {
+		if c == nil {
+			continue
+		}
+		m := execSkipTicks(c)
+		if _, tick := m.(spinner.TickMsg); tick || m == nil {
+			continue
+		}
+		return m
+	}
+	return nil
 }

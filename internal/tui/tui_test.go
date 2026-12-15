@@ -594,7 +594,7 @@ func TestChatQuestionRoundTrip(t *testing.T) {
 	// Drive the stream to completion: deltas grow the transcript, done
 	// finalizes the conversation history. (Offline: one delta, then done.)
 	for i := 0; i < 10; i++ {
-		msg := cmd()
+		msg := execSkipTicks(cmd)
 		chunk, ok := msg.(streamChunkMsg)
 		if !ok {
 			t.Fatalf("stream produced %T, want streamChunkMsg", msg)

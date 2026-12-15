@@ -277,6 +277,7 @@ type Model struct {
 	pending  int    // in-flight async ops; spinner shows while > 0
 	loadKind string // label for the most recent op
 	spin     spinner.Model
+	spinning bool // a spinner tick chain is running (only while pending > 0)
 	err      error
 
 	// notice is transient command feedback shown in the status bar (instead of
@@ -492,7 +493,7 @@ func (m *Model) seedOrder() {
 }
 
 func (m Model) Init() tea.Cmd {
-	cmds := []tea.Cmd{m.spin.Tick}
+	var cmds []tea.Cmd // the spinner starts on demand (see Update)
 	switch {
 	case m.phase == phaseSetup:
 		cmds = append(cmds, textinput.Blink)
@@ -510,7 +511,30 @@ func (m Model) Init() tea.Cmd {
 	return tea.Batch(cmds...)
 }
 
+// Update runs one message through the model, then starts the busy spinner if
+// work became pending. The spinner animates ONLY while something is loading:
+// an always-on 10 Hz tick re-ran Update and View forever, which a slow
+// terminal (e.g. inside a VM) felt as constant lag.
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	tm, cmd := m.update(msg)
+	mm, ok := tm.(Model)
+	if !ok {
+		return tm, cmd
+	}
+	return mm, startSpinner(&mm.spinning, mm.pending, mm.spin, cmd)
+}
+
+// startSpinner batches a first spinner tick onto cmd when work is pending and
+// no tick chain is running yet.
+func startSpinner(spinning *bool, pending int, sp spinner.Model, cmd tea.Cmd) tea.Cmd {
+	if pending <= 0 || *spinning {
+		return cmd
+	}
+	*spinning = true
+	return tea.Batch(cmd, sp.Tick)
+}
+
+func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
@@ -527,6 +551,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.chat.tickBusy()
 		} else {
 			m.chat.setBusy("")
+			m.spinning = false // idle: let the tick chain end
+			return m, nil
 		}
 		return m, cmd
 

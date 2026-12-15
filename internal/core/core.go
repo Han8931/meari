@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 
 	"meari/internal/tutor"
 	"meari/internal/vault"
@@ -29,6 +30,12 @@ type Service struct {
 	// coursesDir backs the meari-course/ mount (see mount.go): generated
 	// course material lives here, outside the notes vault.
 	coursesDir string
+
+	// coursesV is the opened courses mount, kept so its note cache survives
+	// between lookups; coursesVDir is the directory it was opened for.
+	mountMu     sync.Mutex
+	coursesV    *vault.Vault
+	coursesVDir string
 }
 
 // New builds a Service over a vault and tutor. Courses default to living
