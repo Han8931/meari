@@ -176,7 +176,7 @@ func (c *chatModel) readerKey(msg tea.KeyMsg) {
 				code: !c.docVisual && c.kindOf(c.curLine) == lkCode,
 			}
 			if c.docVisual {
-				c.docVisual = false
+				c.docVisual, c.docVisualLine = false, false
 				c.clearSelect()
 			}
 		}
@@ -256,16 +256,23 @@ func (c *chatModel) readerKey(msg tea.KeyMsg) {
 		for i := 0; i < n; i++ {
 			c.cursorParagraph(1)
 		}
-	case "v":
-		if c.docVisual {
-			c.docVisual = false
-			c.clearSelect()
-		} else {
+	case "v", "V": // v charwise, V linewise; the other key switches modes, the same one ends it
+		line := key == "V"
+		switch {
+		case !c.docVisual:
 			c.startDocVisual()
+			c.docVisualLine = line
+			c.updateDocSelectionHead()
+		case c.docVisualLine == line:
+			c.docVisual, c.docVisualLine = false, false
+			c.clearSelect()
+		default:
+			c.docVisualLine = line
+			c.updateDocSelectionHead()
 		}
 	case "esc":
 		if c.docVisual {
-			c.docVisual = false
+			c.docVisual, c.docVisualLine = false, false
 			c.clearSelect()
 		} else {
 			c.hlSearch = false // like :noh — n / N still remember the pattern
@@ -275,7 +282,7 @@ func (c *chatModel) readerKey(msg tea.KeyMsg) {
 	case "y":
 		if c.docVisual {
 			c.readerNotice = copySelection(c)
-			c.docVisual = false
+			c.docVisual, c.docVisualLine = false, false
 			c.clearSelect()
 			return
 		}
@@ -699,12 +706,26 @@ func (c *chatModel) startDocVisual() {
 	c.docVisual = true
 	line, cell := c.cursorCell()
 	c.sel = chatSelection{anchorLine: line, anchorCol: cell, headLine: line, headCol: cell, active: true}
+	c.visAnchorCol = cell
 }
 
+// updateDocSelectionHead moves the selection's head to the cursor. Linewise
+// (V) selections cover whole rows: from the text margin of the top row to the
+// end of the bottom one, whichever way the cursor went.
 func (c *chatModel) updateDocSelectionHead() {
 	line, cell := c.cursorCell()
 	c.sel.headLine, c.sel.headCol = line, cell
+	c.sel.anchorCol = c.visAnchorCol
 	c.sel.active = true
+	if !c.docVisualLine {
+		return
+	}
+	start, end := c.textMargin(), 1<<20
+	if c.sel.headLine < c.sel.anchorLine {
+		c.sel.anchorCol, c.sel.headCol = end, start
+	} else {
+		c.sel.anchorCol, c.sel.headCol = start, end
+	}
 }
 
 // --- "/" search over the rendered lines ---

@@ -87,11 +87,14 @@ type chatModel struct {
 
 	// --- read-only reader cursor (noInput lecture pane only; see chat_reader.go) ---
 	// curLine indexes contentLines; curCol is a rune index into the ANSI-stripped
-	// display line. docVisual is a keyboard Visual selection (reusing sel);
+	// display line. docVisual is a keyboard Visual selection (reusing sel),
+	// docVisualLine its linewise form (V);
 	// pendingReaderG arms the two-key gg jump. followTarget is set when gd
 	// resolves a [[wikilink]] under the cursor, for the parent to open.
 	curLine, curCol int
 	docVisual       bool
+	docVisualLine   bool
+	visAnchorCol    int // the charwise anchor cell, kept while V is on
 	pendingReaderG  bool
 	followTarget    string
 	// readerCount accumulates a numeric motion prefix (5j, 3w). readerFindPending
@@ -214,6 +217,7 @@ func (c *chatModel) setSize(w, h int) {
 	}
 	c.w, c.h = w, h
 	c.clearSelect() // a re-wrap moves every line; old coordinates are meaningless
+	c.docVisual, c.docVisualLine = false, false
 	c.relayout()
 	c.reflow()
 	if keep {
@@ -373,6 +377,16 @@ func (c chatModel) selectionText() (string, bool) {
 			continue
 		}
 		parts = append(parts, strings.TrimRight(ansi.Strip(ansi.Cut(row, lo, hi)), " "))
+	}
+	if c.noInput { // drop the document's centering margin from each row
+		m := c.textMargin()
+		for i, p := range parts {
+			k := 0
+			for k < m && k < len(p) && p[k] == ' ' {
+				k++
+			}
+			parts[i] = p[k:]
+		}
 	}
 	text := strings.Join(parts, "\n")
 	if strings.TrimSpace(text) == "" {
@@ -811,7 +825,7 @@ func (c *chatModel) readOnlyKey(msg tea.KeyMsg) {
 // resetting the reader cursor to the start.
 func (c *chatModel) setLesson(text string) {
 	c.clearSelect()
-	c.docVisual = false
+	c.docVisual, c.docVisualLine = false, false
 	c.pendingReaderG = false
 	c.readerCount, c.readerFindPending = 0, 0
 	c.curLine, c.curCol, c.wantCell = 0, 0, -1

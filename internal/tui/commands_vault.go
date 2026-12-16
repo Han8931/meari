@@ -181,7 +181,7 @@ var vaultKeySections = []helpSection{
 		{"click", "put the cursor there"},
 		{"H M L · zz zt zb", "top / middle / bottom of screen · scroll cursor there"},
 		{"]] [[ · gO", "next / previous heading · outline of headings"},
-		{"v … y · yy · yip", "copy selection · line · paragraph or code block"},
+		{"v · V … y · yy · yip", "copy selection (V: whole lines) · line · paragraph or code block"},
 		{"/ · n N", "search (all matches lit), next / previous"},
 		{"ga · gc", "ask meari about the paragraph (or selection) · capture it to notes"},
 		{"gd", "follow the [[wikilink]] under the cursor"},

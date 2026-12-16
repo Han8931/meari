@@ -322,3 +322,45 @@ func TestReaderParagraphMotionMovesCursor(t *testing.T) {
 		t.Fatal("{ to a visible line must not scroll it to the top edge")
 	}
 }
+
+// V selects whole rows (without the centering margin), extends linewise in
+// either direction, and v / V switch between charwise and linewise.
+func TestReaderVisualLine(t *testing.T) {
+	c := newLessonPane()
+	c.focused = true
+	c.setSize(120, 30) // wide: the document is centered with a margin
+	c.setLesson("First line of text.\n\nSecond paragraph here.\n\nThird one.")
+	readerKeys(&c, "j", "j", "l", "l", "V")
+	if !c.docVisual || !c.docVisualLine {
+		t.Fatal("V should start linewise Visual")
+	}
+	text, _ := c.selectionText()
+	if text != "Second paragraph here." {
+		t.Fatalf("V on one line selected %q", text)
+	}
+	readerKeys(&c, "j", "j")
+	text, _ = c.selectionText()
+	if text != "Second paragraph here.\n\nThird one." {
+		t.Fatalf("V down selected %q", text)
+	}
+	readerKeys(&c, "k", "k", "k", "k")
+	text, _ = c.selectionText()
+	if text != "First line of text.\n\nSecond paragraph here." {
+		t.Fatalf("V up selected %q", text)
+	}
+	readerKeys(&c, "j", "j", "v") // back to charwise from the anchor cell
+	if !c.docVisual || c.docVisualLine {
+		t.Fatal("v in V should switch to charwise")
+	}
+	if text, _ = c.selectionText(); text != "c" {
+		t.Fatalf("charwise selection = %q, want the anchor char", text)
+	}
+	readerKeys(&c, "V", "V")
+	if c.docVisual || c.sel.active {
+		t.Fatal("V in V should end Visual")
+	}
+	readerKeys(&c, "V", "j", "y")
+	if c.docVisual || !strings.Contains(c.readerNotice, "copied") {
+		t.Fatalf("y should copy and end Visual, notice %q", c.readerNotice)
+	}
+}
