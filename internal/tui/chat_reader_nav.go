@@ -9,6 +9,7 @@ package tui
 import (
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
@@ -480,4 +481,59 @@ func (c chatModel) matchStatus() string {
 		}
 	}
 	return "/" + c.searchQuery + "  " + itoa(max(1, idx)) + "/" + itoa(total)
+}
+
+// --- keeping the place across a re-wrap ---
+
+// anchorRune reports whether r counts toward a textAnchor: letters and digits
+// only, so margins, wrap points, bullets and code-panel borders (which all
+// shift with the width) don't.
+func anchorRune(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) }
+
+// textAnchor is the cursor's position as the number of anchor runes before it
+// in the document, ignoring ornament rows. It survives a re-wrap.
+func (c chatModel) textAnchor() int {
+	n := 0
+	for i := 0; i < c.curLine && i < len(c.contentLines); i++ {
+		if c.isDecor(i) {
+			continue
+		}
+		for _, r := range c.lineText(i) {
+			if anchorRune(r) {
+				n++
+			}
+		}
+	}
+	runes := c.curRunes()
+	for j := 0; j < c.curCol && j < len(runes); j++ {
+		if anchorRune(runes[j]) {
+			n++
+		}
+	}
+	return n
+}
+
+// seekAnchor puts the cursor on the rune a textAnchor counted to.
+func (c *chatModel) seekAnchor(n int) {
+	last := 0
+	for i := range c.contentLines {
+		if c.isDecor(i) {
+			continue
+		}
+		for j, r := range []rune(c.lineText(i)) {
+			if !anchorRune(r) {
+				continue
+			}
+			if n == 0 {
+				c.curLine, c.curCol = i, j
+				c.clampCursor()
+				return
+			}
+			n--
+			last = i
+		}
+	}
+	c.curLine, c.curCol = last, 0 // past the end: the last text line
+	c.firstNonBlank()
+	c.clampCursor()
 }

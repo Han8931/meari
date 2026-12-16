@@ -69,6 +69,9 @@ func (c *chatModel) clampCursor() {
 		return
 	}
 	c.curLine = clampInt(c.curLine, 0, len(c.contentLines)-1)
+	if c.noInput && c.isDecor(c.curLine) {
+		c.offOrnament()
+	}
 	runes := c.curRunes()
 	n := len(runes)
 	if n == 0 {
@@ -87,6 +90,26 @@ func (c *chatModel) clampCursor() {
 		lo, hi = min(c.textMargin(), first), last
 	}
 	c.curCol = clampInt(c.curCol, lo, hi)
+}
+
+// offOrnament moves the cursor from an ornament row (h1 underline, rule,
+// code-panel border) to the nearest real line, keeping its display column.
+func (c *chatModel) offOrnament() {
+	_, cell := c.cursorCell()
+	n := len(c.contentLines)
+	first := 1 // look toward the middle of the view first, so an edge row stays on screen
+	if c.curLine > c.vp.YOffset+c.vp.Height/2 {
+		first = -1
+	}
+	for d := 1; d < n; d++ {
+		for _, l := range []int{c.curLine + first*d, c.curLine - first*d} {
+			if l >= 0 && l < n && !c.isDecor(l) {
+				c.curLine = l
+				c.curCol = c.colAtCell(l, cell)
+				return
+			}
+		}
+	}
 }
 
 func clampInt(v, lo, hi int) int {
@@ -630,11 +653,40 @@ func (c *chatModel) scrollToCursor() {
 }
 
 // clampCursorToView pulls the cursor back onto the visible page after a scroll
-// key moved the viewport out from under it.
+// (wheel, ⌃e/⌃y, ⌃d/⌃u…) moved the viewport out from under it. The cursor keeps
+// its display column (the sticky one, if a j/k run set it) and never parks on
+// an ornament row such as an h1 underline or a code-panel border.
 func (c *chatModel) clampCursorToView() {
+	if len(c.contentLines) == 0 {
+		return
+	}
 	top := c.vp.YOffset
-	bot := top + c.vp.Height - 1
-	c.curLine = clampInt(c.curLine, top, bot)
+	bot := min(top+max(1, c.vp.Height)-1, len(c.contentLines)-1)
+	line := clampInt(c.curLine, top, bot)
+	if line == c.curLine {
+		return // still on screen: leave it alone
+	}
+	want := c.wantCell
+	if want < 0 {
+		_, want = c.cursorCell()
+	}
+	step := 1 // entered from above: search downward for a non-ornament row
+	if line == bot && c.curLine > bot {
+		step = -1
+	}
+	for l := line; l >= top && l <= bot; l += step {
+		if !c.isDecor(l) {
+			line = l
+			break
+		}
+	}
+	c.curLine = line
+	if want == wantEOL {
+		c.curCol = len(c.curRunes())
+	} else {
+		c.curCol = c.colAtCell(line, want)
+	}
+	c.wantCell = want
 	c.clampCursor()
 	if c.docVisual {
 		c.updateDocSelectionHead()

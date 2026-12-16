@@ -203,10 +203,26 @@ func newLessonPane() chatModel {
 // setSize lays the pane out within w×h: the input block at the bottom, an
 // optional busy line above it, and the transcript in the remaining rows.
 func (c *chatModel) setSize(w, h int) {
+	// A document reader keeps its place across a resize: the cursor stays on
+	// the same word and on the same screen row, instead of keeping a line
+	// number that now points at different text (or off screen, where the next
+	// j/k would yank the view to it).
+	keep := c.noInput && c.w > 0 && len(c.contentLines) > 0
+	anchor, row, oldW := 0, 0, c.w
+	if keep {
+		anchor, row = c.textAnchor(), c.curLine-c.vp.YOffset
+	}
 	c.w, c.h = w, h
 	c.clearSelect() // a re-wrap moves every line; old coordinates are meaningless
 	c.relayout()
 	c.reflow()
+	if keep {
+		if w != oldW {
+			c.seekAnchor(anchor)
+			c.vp.SetYOffset(max(0, c.curLine-clampInt(row, 0, max(0, c.vp.Height-1))))
+		}
+		c.scrollToCursor()
+	}
 }
 
 // relayout recomputes the vertical split (transcript / busy line / input) from
@@ -312,6 +328,14 @@ func (c *chatModel) dragSelect(x, y int) {
 	}
 	c.sel.headLine, c.sel.headCol = c.selPoint(x, y)
 	c.sel.active = true
+	if c.noInput && len(c.contentLines) > 0 {
+		// The reader cursor follows the drag (as in Vim), so it stays on screen
+		// when the drag scrolls and the next j/k continues from there.
+		c.curLine = c.sel.headLine
+		c.curCol = c.colAtCell(c.curLine, c.sel.headCol)
+		c.wantCell = -1
+		c.clampCursor()
+	}
 }
 
 func (c *chatModel) clearSelect() { c.sel = chatSelection{} }
@@ -720,6 +744,11 @@ func (c chatModel) Update(msg tea.Msg) (chatModel, tea.Cmd) {
 	case tea.MouseMsg:
 		var cmd tea.Cmd
 		c.vp, cmd = c.vp.Update(msg)
+		if c.noInput && tea.MouseEvent(msg).IsWheel() {
+			// Carry the reader cursor along with the wheel; otherwise the next
+			// j/k scrolls back to the stale cursor line and the view snaps back.
+			c.clampCursorToView()
+		}
 		return c, cmd
 	case tea.KeyMsg:
 		if c.noInput {
@@ -803,6 +832,7 @@ func (c *chatModel) setDocument(text string) {
 	c.vp.SetYOffset(y)
 	c.curLine, c.curCol = line, col
 	c.clampCursor()
+	c.clampCursorToView() // the note may have shrunk under the cursor
 }
 
 // inNormal reports whether the input sits in Normal mode (the parent routes

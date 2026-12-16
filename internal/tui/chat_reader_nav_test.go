@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 
@@ -304,4 +305,121 @@ func execSkipTicks(cmd tea.Cmd) tea.Msg {
 		return m
 	}
 	return nil
+}
+
+// longDoc is a document much taller than any test pane, with headings, code
+// panels and wrapped paragraphs.
+func longDoc() string {
+	var b strings.Builder
+	b.WriteString("# Long\n\n")
+	for s := 0; s < 8; s++ {
+		b.WriteString("## Section " + strconv.Itoa(s) + "\n\n")
+		for p := 0; p < 4; p++ {
+			b.WriteString("Paragraph " + strconv.Itoa(s*10+p) + " has quite a few words in it so that it wraps over more than one line at narrow widths.\n\n")
+		}
+		b.WriteString("```go\nfunc f" + strconv.Itoa(s) + "() {\n\treturn\n}\n```\n\n")
+	}
+	return b.String()
+}
+
+func cursorVisible(t *testing.T, c chatModel, step string) {
+	t.Helper()
+	top := c.vp.YOffset
+	if c.curLine < top || c.curLine >= top+c.vp.Height {
+		t.Fatalf("%s: cursor line %d outside view [%d,%d)", step, c.curLine, top, top+c.vp.Height)
+	}
+	if c.isDecor(c.curLine) {
+		t.Fatalf("%s: cursor on an ornament row %d", step, c.curLine)
+	}
+}
+
+// Every way of scrolling the view without a cursor motion keeps the cursor on
+// screen, so a following motion continues from there instead of snapping back.
+func TestReaderScrollsCarryCursor(t *testing.T) {
+	wheel := func(c *chatModel, b tea.MouseButton) {
+		*c, _ = c.Update(tea.MouseMsg{Button: b, Action: tea.MouseActionPress})
+	}
+	ctrl := func(c *chatModel, k tea.KeyType) { c.readerKey(tea.KeyMsg{Type: k}) }
+	scrolls := []struct {
+		name string
+		down func(*chatModel)
+		up   func(*chatModel)
+	}{
+		{"wheel", func(c *chatModel) { wheel(c, tea.MouseButtonWheelDown) }, func(c *chatModel) { wheel(c, tea.MouseButtonWheelUp) }},
+		{"ctrl+e/y", func(c *chatModel) { ctrl(c, tea.KeyCtrlE) }, func(c *chatModel) { ctrl(c, tea.KeyCtrlY) }},
+		{"ctrl+d/u", func(c *chatModel) { ctrl(c, tea.KeyCtrlD) }, func(c *chatModel) { ctrl(c, tea.KeyCtrlU) }},
+		{"ctrl+f/b", func(c *chatModel) { ctrl(c, tea.KeyCtrlF) }, func(c *chatModel) { ctrl(c, tea.KeyCtrlB) }},
+		{"pgdn/pgup", func(c *chatModel) { ctrl(c, tea.KeyPgDown) }, func(c *chatModel) { ctrl(c, tea.KeyPgUp) }},
+		{"drag", func(c *chatModel) { c.startSelect(5, 0); c.dragSelect(5, c.vp.Height+2) },
+			func(c *chatModel) { c.startSelect(5, c.vp.Height-1); c.dragSelect(5, -2) }},
+	}
+	for _, sc := range scrolls {
+		c := newLessonPane()
+		c.focused = true
+		c.setSize(70, 12)
+		c.setLesson(longDoc())
+		for i := 0; i < 12; i++ {
+			sc.down(&c)
+			cursorVisible(t, c, sc.name+" down")
+		}
+		top := c.vp.YOffset
+		if top == 0 {
+			t.Fatalf("%s: never scrolled", sc.name)
+		}
+		readerKeys(&c, "j")
+		if c.vp.YOffset < top {
+			t.Fatalf("%s: j snapped the view back %d → %d", sc.name, top, c.vp.YOffset)
+		}
+		for i := 0; i < 4; i++ {
+			sc.up(&c)
+			cursorVisible(t, c, sc.name+" up")
+		}
+		top = c.vp.YOffset
+		readerKeys(&c, "k")
+		if c.vp.YOffset > top {
+			t.Fatalf("%s: k snapped the view forward %d → %d", sc.name, top, c.vp.YOffset)
+		}
+	}
+}
+
+// Every cursor motion leaves the cursor visible.
+func TestReaderMotionsKeepCursorVisible(t *testing.T) {
+	c := newLessonPane()
+	c.focused = true
+	c.setSize(70, 12)
+	c.setLesson(longDoc())
+	seq := []string{"G", "g", "g", "}", "}", "}", "{", "]", "]", "]", "]", "[", "[",
+		"L", "H", "M", "w", "w", "e", "b", "$", "0", "5", "j", "3", "k", "z", "t", "z", "b", "z", "z",
+		"G", "k", "n", "n", "N", "esc", "g", "g"}
+	c.search("Paragraph 31", true)
+	cursorVisible(t, c, "search")
+	for i, k := range seq {
+		readerKeys(&c, k)
+		if c.readerPending() {
+			continue
+		}
+		cursorVisible(t, c, "after key "+strconv.Itoa(i)+" "+k)
+	}
+	c.openOutline()
+	readerKeys(&c, "G", "enter")
+	cursorVisible(t, c, "outline jump")
+}
+
+// A resize re-wraps the text; the cursor stays on the same word and on screen.
+func TestReaderResizeKeepsPlace(t *testing.T) {
+	c := newLessonPane()
+	c.focused = true
+	c.setSize(120, 14)
+	c.setLesson(longDoc())
+	c.setCursor(lineWith(t, c, "Paragraph 42"), 0)
+	c.firstNonBlank()
+	readerKeys(&c, "w") // onto "42"
+	want := string(c.curRunes()[c.curCol:])[:2]
+	for _, size := range [][2]int{{40, 14}, {60, 9}, {120, 20}, {30, 6}} {
+		c.setSize(size[0], size[1])
+		cursorVisible(t, c, "resize "+strconv.Itoa(size[0]))
+		if got := string(c.curRunes()[c.curCol:]); !strings.HasPrefix(got, want) {
+			t.Fatalf("resize to %v: cursor on %q, want %q", size, got, want)
+		}
+	}
 }

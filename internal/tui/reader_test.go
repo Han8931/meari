@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -149,5 +150,48 @@ func TestReaderCursorStaysOutOfMargin(t *testing.T) {
 	c.readerKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("$")})
 	if r := c.curRunes()[c.curCol]; r != '}' {
 		t.Fatalf("$ on code row landed on %q, want '}'", r)
+	}
+}
+
+// Wheel-scrolling the :read view carries the cursor along, so the next j keeps
+// going down instead of yanking the view back to the old cursor line.
+func TestVaultReaderWheelCarriesCursor(t *testing.T) {
+	m := newTestVaultModel(t)
+	var b strings.Builder
+	b.WriteString("# Long\n\n")
+	for i := 0; i < 120; i++ {
+		fmt.Fprintf(&b, "Paragraph %d of the note.\n\n", i)
+	}
+	if _, err := m.svc.SaveNote("long.md", b.String()); err != nil {
+		t.Fatal(err)
+	}
+	tm, _ := m.Update(vOpenCmd(m.svc, "long.md")())
+	m = tm.(VaultModel)
+	tm, _ = m.runEx("read")
+	m = tm.(VaultModel)
+
+	sl, ok := slotFor(m.slots(), paneEditor)
+	if !ok {
+		t.Fatal("no editor pane")
+	}
+	x, y := sl.area.x+sl.area.w/2, sl.area.y+sl.area.h/2
+	for i := 0; i < 10; i++ {
+		tm, _ = m.Update(tea.MouseMsg{X: x, Y: y, Button: tea.MouseButtonWheelDown, Action: tea.MouseActionPress})
+		m = tm.(VaultModel)
+	}
+	top := m.reader.vp.YOffset
+	if top == 0 {
+		t.Fatal("wheel did not scroll")
+	}
+	if c := m.reader.curLine; c < top || c >= top+m.reader.vp.Height {
+		t.Fatalf("cursor line %d left behind the view [%d,%d)", c, top, top+m.reader.vp.Height)
+	}
+	if m.reader.isDecor(m.reader.curLine) {
+		t.Fatal("cursor parked on an ornament row")
+	}
+	tm, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("j")})
+	m = tm.(VaultModel)
+	if m.reader.vp.YOffset < top {
+		t.Fatalf("j snapped the view back: offset %d → %d", top, m.reader.vp.YOffset)
 	}
 }

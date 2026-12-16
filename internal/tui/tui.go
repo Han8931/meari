@@ -911,10 +911,7 @@ func (m Model) handleMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 			return m, cmd
 		case paneLesson:
 			var cmd tea.Cmd
-			m.lesson, cmd = m.lesson.Update(msg)
-			// Carry the reader cursor along with the wheel so a following keypress
-			// doesn't snap the view back to where the cursor was.
-			m.lesson.clampCursorToView()
+			m.lesson, cmd = m.lesson.Update(msg) // scrolls, cursor follows
 			return m, cmd
 		case paneSidebar:
 			// The sidebar has no viewport; move the selection instead (ranger-style).
