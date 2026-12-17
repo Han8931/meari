@@ -784,3 +784,50 @@ func TestVaultChatToggle(t *testing.T) {
 		t.Fatal("second :chat should hide the pane again")
 	}
 }
+
+// ":" from a Visual selection in the :read view hands the selection to the
+// command: :ask grounds the chat on it; :polish refuses rather than rewriting
+// the whole note.
+func TestVaultReaderSelectionReachesCommands(t *testing.T) {
+	m := newTestVaultModel(t)
+	if _, err := m.svc.SaveNote("N.md", "Alpha line.\n\nBeta line.\n"); err != nil {
+		t.Fatal(err)
+	}
+	tm, _ := m.Update(vOpenCmd(m.svc, "N.md")())
+	m = tm.(VaultModel)
+	tm, _ = m.runEx("read")
+	m = tm.(VaultModel)
+	press := func(keys ...string) {
+		for _, k := range keys {
+			var msg tea.KeyMsg
+			if k == "enter" {
+				msg = tea.KeyMsg{Type: tea.KeyEnter}
+			} else {
+				msg = keyRunes(k)
+			}
+			tm, _ = m.Update(msg)
+			m = tm.(VaultModel)
+		}
+	}
+	if !m.reader.search("Alpha", true) {
+		t.Fatal("note text not in the reading view")
+	}
+	press("V", ":", "a", "s", "k", "enter")
+	if m.focusExcerpt != "Alpha line." {
+		t.Fatalf(":ask from a :read V selection grounded on %q", m.focusExcerpt)
+	}
+	if m.reader.docVisual {
+		t.Fatal("running a command should end the Visual selection")
+	}
+	tm, _ = m.runEx("read") // the :ask moved focus; re-enter the reading view
+	m = tm.(VaultModel)
+	if !m.reading {
+		tm, _ = m.runEx("read")
+		m = tm.(VaultModel)
+	}
+	m.notice = ""
+	press("v", ":", "p", "o", "l", "i", "s", "h", "enter")
+	if m.polishing || !strings.Contains(m.notice, "reading view") {
+		t.Fatalf(":polish on a :read selection: polishing=%v flash=%q", m.polishing, m.notice)
+	}
+}

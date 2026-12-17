@@ -107,6 +107,9 @@ type VaultModel struct {
 	// cmdSel carries the selection from a ":"-in-Visual command into runEx for
 	// the duration of one dispatch; nil outside that window.
 	cmdSel *editor.Selection
+	// readerSel is the :read view's Visual selection, captured when ":" opens
+	// the command line from it, so the command acts on it (see readerCmdSel).
+	readerSel string
 
 	// focusExcerpt is a selected passage the learner is discussing with the
 	// tutor (:ask): while set, chatContext grounds replies on it. It persists
@@ -1038,6 +1041,8 @@ func (m VaultModel) updateCmdLine(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case tea.KeyEnter:
 		raw := strings.TrimSpace(m.cmdLine.Value())
 		mode, old := m.promptMode, m.promptOld
+		readerSel := m.readerSel
+		m.readerSel = ""
 		m.closeCmdLine()
 		if mode == "search" { // "/" over the reading view
 			if raw != "" {
@@ -1056,8 +1061,20 @@ func (m VaultModel) updateCmdLine(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.cmdHist.Record(raw)
+		if sel := readerSel; sel != "" {
+			// ":" from a Visual selection in the :read view: the command acts
+			// on it, as on an editor Visual selection.
+			m.reader.docVisual, m.reader.docVisualLine = false, false
+			m.reader.clearSelect()
+			m.cmdSel = &editor.Selection{Text: sel, Start: readerSelStart, Cut: readerSelStart}
+			tm, cmd := m.runEx(raw)
+			mm := tm.(VaultModel)
+			mm.cmdSel = nil
+			return mm, cmd
+		}
 		return m.runEx(raw)
 	case tea.KeyEsc:
+		m.readerSel = ""
 		m.closeCmdLine()
 		return m, nil
 	}
@@ -1065,6 +1082,10 @@ func (m VaultModel) updateCmdLine(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	m.cmdLine, cmd = m.cmdLine.Update(msg)
 	return m, cmd
 }
+
+// readerSelStart marks a cmdSel taken from the :read view: rendered text with
+// no offsets in the note's source.
+const readerSelStart = -1
 
 // closeCmdLine shuts the status-row input and restores it to ex-command mode.
 func (m *VaultModel) closeCmdLine() {
@@ -1314,6 +1335,7 @@ func (m VaultModel) confirmDelete(it sidebarItem) (tea.Model, tea.Cmd) {
 // openCmdLineWith opens the ":" prompt prefilled with text (the palette uses
 // it for commands that need arguments).
 func (m VaultModel) openCmdLineWith(text string) (tea.Model, tea.Cmd) {
+	m.readerSel = "" // set again by the :read view's ":" when a selection is on
 	m.cmdMode = true
 	m.promptMode = ""
 	m.cmdLine.SetValue(text)
@@ -1957,6 +1979,12 @@ func (m VaultModel) cmdPublish(args string) (tea.Model, tea.Cmd) {
 // until :apply writes it back, so nothing is changed until the learner agrees.
 func (m VaultModel) cmdPolish(instruction string) (tea.Model, tea.Cmd) {
 	switch {
+	case m.cmdSel != nil && m.cmdSel.Start == readerSelStart:
+		// A :read selection is rendered text with no place in the markdown
+		// source, so it can't be replaced in place; don't silently fall back
+		// to rewriting the whole note either.
+		m.flash("the reading view can't edit a passage — i back to the editor, select it with v, then :polish / :edit")
+		return m, nil
 	case m.current == "":
 		m.flash("open a note first — :polish edits the open note")
 		return m, nil
@@ -2756,7 +2784,14 @@ func (m VaultModel) updateReader(msg tea.KeyMsg, leader bool) (tea.Model, tea.Cm
 	}
 	switch msg.String() {
 	case ":":
-		return m.openCmdLineWith("")
+		tm, cmd := m.openCmdLineWith("")
+		mm := tm.(VaultModel)
+		if mm.reader.docVisual {
+			if t, ok := mm.reader.selectionText(); ok {
+				mm.readerSel = t
+			}
+		}
+		return mm, cmd
 	case "/":
 		m.cmdMode = true
 		m.promptMode = "search"

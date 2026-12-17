@@ -364,3 +364,48 @@ func TestReaderVisualLine(t *testing.T) {
 		t.Fatalf("y should copy and end Visual, notice %q", c.readerNotice)
 	}
 }
+
+// V copies keep the text's own indentation (only the centering margin and a
+// code panel's inner pad are dropped) and leave out the panel's ornament rows.
+func TestReaderVisualLineCopyKeepsIndentSkipsPanel(t *testing.T) {
+	c := newLessonPane()
+	c.focused = true
+	c.setSize(120, 40)
+	c.setLesson("Intro.\n\n```go\nfunc f() {\n    return\n}\n```\n\nAfter.")
+	readerKeys(&c, "V", "G")
+	text, _ := c.selectionText()
+	want := "Intro.\n\nfunc f() {\n    return\n}\n\nAfter."
+	if text != want {
+		t.Fatalf("V over a code block copied %q, want %q", text, want)
+	}
+	// Linewise inside the code block keeps the nested indentation too.
+	c.setLesson("```\nif x:\n    y()\n```")
+	readerKeys(&c, "j", "V")
+	if text, _ = c.selectionText(); text != "    y()" {
+		t.Fatalf("V on an indented code row copied %q", text)
+	}
+}
+
+// w / b / e pass over blank spacer rows instead of stopping on them.
+func TestReaderWordMotionsSkipBlankRows(t *testing.T) {
+	c := newLessonPane()
+	c.focused = true
+	c.setSize(120, 30)
+	c.setLesson("one two\n\nthree\n\n\nfour")
+	readerKeys(&c, "w", "w")
+	if got := string(c.curRunes()[c.curCol:]); got != "three" {
+		t.Fatalf("w w landed on %q (line %d), want the next word", got, c.curLine)
+	}
+	readerKeys(&c, "w")
+	if got := string(c.curRunes()[c.curCol:]); got != "four" {
+		t.Fatalf("w landed on %q (line %d), want \"four\"", got, c.curLine)
+	}
+	readerKeys(&c, "b")
+	if got := string(c.curRunes()[c.curCol:]); got != "three" {
+		t.Fatalf("b landed on %q (line %d), want \"three\"", got, c.curLine)
+	}
+	readerKeys(&c, "b")
+	if got := string(c.curRunes()[c.curCol:]); got != "two" {
+		t.Fatalf("b landed on %q (line %d), want \"two\"", got, c.curLine)
+	}
+}

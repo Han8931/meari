@@ -103,6 +103,7 @@ type mdState struct {
 
 	cur     lineState // running state for the row being rendered
 	inBlock bool      // block-comment state inside a code fence
+	lastNum int       // line number of the last numbered row (0 before the first)
 }
 
 // fenceRules maps a fence's language tag to real code-highlighting rules.
@@ -225,8 +226,14 @@ func highlightMarkdownRow(row string, st *mdState) string {
 	// Re-sync the running state to the buffer scan whenever the row carries a
 	// line number (soft-wrap continuations have a blank gutter and keep the
 	// running state).
-	if n, ok := rowLineNumber(row, st.gutter); ok && st.lines != nil && n-1 < len(st.lines) {
-		st.cur = st.lines[n-1]
+	// Rows on screen are consecutive buffer lines, so after the first numbered
+	// row only the next number is a real gutter: a soft-wrap continuation whose
+	// text happens to start "0 " or "12 " must not re-sync (or index line -1).
+	if n, ok := rowLineNumber(row, st.gutter); ok && n >= 1 && (st.lastNum == 0 || n == st.lastNum+1) {
+		st.lastNum = n
+		if st.lines != nil && n-1 < len(st.lines) {
+			st.cur = st.lines[n-1]
+		}
 	}
 	content := strings.TrimLeft(mdRowContent(row, st.gutter), " \t")
 	before := st.cur

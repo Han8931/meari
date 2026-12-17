@@ -44,10 +44,7 @@ func (c chatModel) cursorCell() (line, cell int) {
 		// column's left edge, not out in the centering margin.
 		return c.curLine, c.textMargin()
 	}
-	col := c.curCol
-	if col > len(runes) {
-		col = len(runes)
-	}
+	col := clampInt(c.curCol, 0, len(runes)) // may be raw mid-motion (9h, a re-wrap)
 	return c.curLine, runewidth.StringWidth(string(runes[:col]))
 }
 
@@ -111,6 +108,9 @@ func (c *chatModel) offOrnament() {
 		}
 	}
 }
+
+// maxReaderCount caps a typed count prefix; no document needs more.
+const maxReaderCount = 9999
 
 func clampInt(v, lo, hi int) int {
 	if v < lo {
@@ -185,7 +185,8 @@ func (c *chatModel) readerKey(msg tea.KeyMsg) {
 	// Numeric prefix: 1-9 always, 0 only to extend an in-progress count (else 0
 	// is the line-start motion).
 	if len(key) == 1 && key[0] >= '1' && key[0] <= '9' || (key == "0" && c.readerCount > 0) {
-		c.readerCount = c.readerCount*10 + int(key[0]-'0')
+		// Capped: a typo like 99999999w must not spin for seconds (or overflow).
+		c.readerCount = min(c.readerCount*10+int(key[0]-'0'), maxReaderCount)
 		return
 	}
 	n := max(1, c.readerCount)
@@ -213,17 +214,11 @@ func (c *chatModel) readerKey(msg tea.KeyMsg) {
 		c.readerCount = n // carry the count to the second key
 		return
 	case "w":
-		for i := 0; i < n; i++ {
-			c.wordForward()
-		}
+		c.repeatMotion(n, c.wordForward)
 	case "e":
-		for i := 0; i < n; i++ {
-			c.wordEnd()
-		}
+		c.repeatMotion(n, c.wordEnd)
 	case "b":
-		for i := 0; i < n; i++ {
-			c.wordBack()
-		}
+		c.repeatMotion(n, c.wordBack)
 	case "f", "F", "t", "T":
 		c.readerFindPending = []rune(key)[0]
 		c.readerCount = n // preserve the count for the target key
@@ -249,13 +244,9 @@ func (c *chatModel) readerKey(msg tea.KeyMsg) {
 	case "home":
 		c.gotoDocTop()
 	case "{":
-		for i := 0; i < n; i++ {
-			c.cursorParagraph(-1)
-		}
+		c.repeatMotion(n, func() { c.cursorParagraph(-1) })
 	case "}":
-		for i := 0; i < n; i++ {
-			c.cursorParagraph(1)
-		}
+		c.repeatMotion(n, func() { c.cursorParagraph(1) })
 	case "v", "V": // v charwise, V linewise; the other key switches modes, the same one ends it
 		line := key == "V"
 		switch {
@@ -314,6 +305,18 @@ func (c *chatModel) readerKey(msg tea.KeyMsg) {
 	}
 	c.afterMotion()
 	c.wantCell = -1 // a sideways move sets a new column for j/k to keep
+}
+
+// repeatMotion runs a counted motion n times, stopping early once the cursor
+// no longer moves (at the end of the document).
+func (c *chatModel) repeatMotion(n int, step func()) {
+	for i := 0; i < n; i++ {
+		line, col := c.curLine, c.curCol
+		step()
+		if c.curLine == line && c.curCol == col {
+			return
+		}
+	}
 }
 
 // afterVertical finishes a j/k move: like afterMotion, but the sticky column
@@ -538,7 +541,8 @@ func (c *chatModel) gotoDocBottom() {
 	c.firstNonBlank()
 }
 
-// --- word motions (whitespace-delimited, spanning line breaks) ---
+// --- word motions (whitespace-delimited, spanning line breaks; unlike Vim,
+// w/b/e never stop on a blank row — in a reader those are only spacing) ---
 
 func (c *chatModel) wordForward() {
 	runes := c.curRunes()
@@ -557,11 +561,7 @@ func (c *chatModel) wordForward() {
 		if c.isDecor(li) { // underlines, rules, code panel edges aren't words
 			continue
 		}
-		nr := []rune(c.lineText(li))
-		if len(nr) == 0 {
-			c.curLine, c.curCol = li, 0
-			return
-		}
+		nr := []rune(c.lineText(li)) // blank rows hold no word: pass over them
 		j := 0
 		for j < len(nr) && isSpaceRune(nr[j]) {
 			j++
@@ -591,11 +591,7 @@ func (c *chatModel) wordBack() {
 		if c.isDecor(li) {
 			continue
 		}
-		pr := []rune(c.lineText(li))
-		if len(pr) == 0 {
-			c.curLine, c.curCol = li, 0
-			return
-		}
+		pr := []rune(c.lineText(li)) // blank rows hold no word: pass over them
 		k := len(pr) - 1
 		for k >= 0 && isSpaceRune(pr[k]) {
 			k--

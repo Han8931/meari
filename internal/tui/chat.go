@@ -363,6 +363,11 @@ func (c chatModel) selectionText() (string, bool) {
 	l1, c1, l2, c2 := c.selBounds()
 	var parts []string
 	for ln := l1; ln <= l2 && ln < len(c.contentLines); ln++ {
+		if c.noInput && c.isDecor(ln) {
+			// Ornament rows (a code panel's label and bottom pad, an h1
+			// underline, a rule) are drawing, not text.
+			continue
+		}
 		row := c.contentLines[ln]
 		w := ansi.StringWidth(row)
 		lo, hi := 0, w
@@ -376,17 +381,22 @@ func (c chatModel) selectionText() (string, bool) {
 			parts = append(parts, "")
 			continue
 		}
-		parts = append(parts, strings.TrimRight(ansi.Strip(ansi.Cut(row, lo, hi)), " "))
-	}
-	if c.noInput { // drop the document's centering margin from each row
-		m := c.textMargin()
-		for i, p := range parts {
+		p := strings.TrimRight(ansi.Strip(ansi.Cut(row, lo, hi)), " ")
+		if c.noInput {
+			// Drop the padding the renderer put before the text (the centering
+			// margin, plus a code panel's inner pad) — only the part of it the
+			// cut actually covers, so the text's own indentation survives.
+			lead := c.textMargin()
+			if c.kindOf(ln) == lkCode {
+				lead++
+			}
 			k := 0
-			for k < m && k < len(p) && p[k] == ' ' {
+			for k < lead-lo && k < len(p) && p[k] == ' ' {
 				k++
 			}
-			parts[i] = p[k:]
+			p = p[k:]
 		}
+		parts = append(parts, p)
 	}
 	text := strings.Join(parts, "\n")
 	if strings.TrimSpace(text) == "" {
