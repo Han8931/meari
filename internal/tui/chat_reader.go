@@ -129,6 +129,8 @@ func clampInt(v, lo, hi int) int {
 // repeat the last search. Anything unrecognized falls through to page scrolling.
 func (c *chatModel) readerKey(msg tea.KeyMsg) {
 	c.readerNotice = ""
+	c.revealFrom, c.revealKey = c.curLine+1, msg.String() // see scrollToCursor
+	defer func() { c.revealFrom, c.revealKey = 0, "" }()
 	key := msg.String()
 	if c.outlineOpen {
 		c.outlineKey(key)
@@ -298,13 +300,40 @@ func (c *chatModel) readerKey(msg tea.KeyMsg) {
 		c.clampCursorToView()
 		return
 	default:
+		top := c.vp.YOffset
 		if c.scrollKey(msg) { // ⌃d/⌃u/⌃f/⌃b, PgUp/PgDn, Shift-arrows
 			c.clampCursorToView()
+			c.pageRest(key, c.vp.YOffset-top)
 		}
 		return
 	}
 	c.afterMotion()
 	c.wantCell = -1 // a sideways move sets a new column for j/k to keep
+}
+
+// pageRest finishes a ⌃d/⌃u/⌃f/⌃b, PgDn/PgUp the view could only partly
+// scroll (moved rows), at either end of the document or when it all fits:
+// the cursor moves the rest of the way, as in Vim, so paging always reaches
+// the first and last lines instead of doing nothing.
+func (c *chatModel) pageRest(key string, moved int) {
+	h := max(1, c.vp.Height)
+	want := 0
+	switch key {
+	case "ctrl+d":
+		want = max(1, h/2)
+	case "ctrl+u":
+		want = -max(1, h/2)
+	case "ctrl+f", "pgdown":
+		want = h
+	case "ctrl+b", "pgup":
+		want = -h
+	}
+	rest := want - moved
+	if want == 0 || rest == 0 || (rest > 0) != (want > 0) {
+		return
+	}
+	c.moveVert(rest)
+	c.afterVertical()
 }
 
 // repeatMotion runs a counted motion n times, stopping early once the cursor
@@ -542,65 +571,73 @@ func (c *chatModel) gotoDocBottom() {
 }
 
 // --- word motions (whitespace-delimited, spanning line breaks; unlike Vim,
-// w/b/e never stop on a blank row — in a reader those are only spacing) ---
+// w/b/e never stop on a blank row — in a reader those are only spacing — nor
+// on drawing: table borders, quote bars, box and ASCII diagram edges) ---
 
-func (c *chatModel) wordForward() {
-	runes := c.curRunes()
-	i := c.curCol
-	for i < len(runes) && !isSpaceRune(runes[i]) {
-		i++
+// isDrawingRune reports whether r only draws lines or boxes: the box-drawing
+// and block-element ranges, and the ASCII used for tables and ASCII diagrams.
+func isDrawingRune(r rune) bool {
+	if r >= 0x2500 && r <= 0x259F {
+		return true
 	}
-	for i < len(runes) && isSpaceRune(runes[i]) {
-		i++
+	switch r {
+	case '|', '+', '-', '=', ':', '~', '_':
+		return true
 	}
-	if i < len(runes) {
-		c.curCol = i
-		return
+	return false
+}
+
+// readerWords returns the [start, end) rune ranges of line i's words: runs of
+// non-space runes, leaving out runs made only of drawing characters.
+func (c chatModel) readerWords(i int) [][2]int {
+	if c.isDecor(i) { // underlines, rules, code panel edges aren't words
+		return nil
 	}
-	for li := c.curLine + 1; li < len(c.contentLines); li++ {
-		if c.isDecor(li) { // underlines, rules, code panel edges aren't words
+	runes := []rune(c.lineText(i))
+	var words [][2]int
+	for j := 0; j < len(runes); {
+		if isSpaceRune(runes[j]) {
+			j++
 			continue
 		}
-		nr := []rune(c.lineText(li)) // blank rows hold no word: pass over them
-		j := 0
-		for j < len(nr) && isSpaceRune(nr[j]) {
-			j++
+		start, drawing := j, true
+		for ; j < len(runes) && !isSpaceRune(runes[j]); j++ {
+			drawing = drawing && isDrawingRune(runes[j])
 		}
-		if j < len(nr) {
-			c.curLine, c.curCol = li, j
+		if !drawing {
+			words = append(words, [2]int{start, j})
+		}
+	}
+	return words
+}
+
+func (c *chatModel) wordForward() {
+	for _, w := range c.readerWords(c.curLine) {
+		if w[0] > c.curCol {
+			c.curCol = w[0]
 			return
 		}
 	}
-	c.curCol = len(runes)
+	for li := c.curLine + 1; li < len(c.contentLines); li++ {
+		if ws := c.readerWords(li); len(ws) > 0 {
+			c.curLine, c.curCol = li, ws[0][0]
+			return
+		}
+	}
+	c.curCol = len(c.curRunes())
 }
 
 func (c *chatModel) wordBack() {
-	runes := c.curRunes()
-	i := c.curCol - 1
-	for i >= 0 && isSpaceRune(runes[i]) {
-		i--
-	}
-	if i >= 0 {
-		for i > 0 && !isSpaceRune(runes[i-1]) {
-			i--
+	ws := c.readerWords(c.curLine)
+	for k := len(ws) - 1; k >= 0; k-- {
+		if ws[k][0] < c.curCol {
+			c.curCol = ws[k][0]
+			return
 		}
-		c.curCol = i
-		return
 	}
 	for li := c.curLine - 1; li >= 0; li-- {
-		if c.isDecor(li) {
-			continue
-		}
-		pr := []rune(c.lineText(li)) // blank rows hold no word: pass over them
-		k := len(pr) - 1
-		for k >= 0 && isSpaceRune(pr[k]) {
-			k--
-		}
-		if k >= 0 {
-			for k > 0 && !isSpaceRune(pr[k-1]) {
-				k--
-			}
-			c.curLine, c.curCol = li, k
+		if ws := c.readerWords(li); len(ws) > 0 {
+			c.curLine, c.curCol = li, ws[len(ws)-1][0]
 			return
 		}
 	}
@@ -608,36 +645,19 @@ func (c *chatModel) wordBack() {
 }
 
 func (c *chatModel) wordEnd() {
-	runes := c.curRunes()
-	i := c.curCol + 1
-	for i < len(runes) && isSpaceRune(runes[i]) {
-		i++
-	}
-	if i < len(runes) {
-		for i+1 < len(runes) && !isSpaceRune(runes[i+1]) {
-			i++
-		}
-		c.curCol = i
-		return
-	}
-	for li := c.curLine + 1; li < len(c.contentLines); li++ {
-		if c.isDecor(li) { // underlines, rules, code panel edges aren't words
-			continue
-		}
-		nr := []rune(c.lineText(li))
-		j := 0
-		for j < len(nr) && isSpaceRune(nr[j]) {
-			j++
-		}
-		if j < len(nr) {
-			for j+1 < len(nr) && !isSpaceRune(nr[j+1]) {
-				j++
-			}
-			c.curLine, c.curCol = li, j
+	for _, w := range c.readerWords(c.curLine) {
+		if w[1]-1 > c.curCol {
+			c.curCol = w[1] - 1
 			return
 		}
 	}
-	c.curCol = len(runes)
+	for li := c.curLine + 1; li < len(c.contentLines); li++ {
+		if ws := c.readerWords(li); len(ws) > 0 {
+			c.curLine, c.curCol = li, ws[0][1]-1
+			return
+		}
+	}
+	c.curCol = len(c.curRunes())
 }
 
 // --- scrolling to follow the cursor ---
@@ -652,6 +672,44 @@ func (c *chatModel) scrollToCursor() {
 		c.vp.SetYOffset(c.curLine)
 	} else if c.curLine > top+h-1 {
 		c.vp.SetYOffset(c.curLine - h + 1)
+	}
+	// Nothing left to read (ornaments such as a code panel's border, a
+	// table's bottom edge, blank rows) between the cursor and an end of the
+	// document: a key that moved toward that end shows it too. The cursor
+	// can't stand on an ornament and w/b/e skip wordless rows, so without
+	// this the last rows could never be scrolled into view.
+	if c.revealFrom == 0 || !c.noInput {
+		return
+	}
+	from := c.revealFrom - 1
+	n := len(c.contentLines)
+	wordless := func(i int) bool { return len(c.readerWords(i)) == 0 }
+	// Which way the key went: by the cursor, or, when it couldn't move (it is
+	// already at the first or last word), by the key itself.
+	down, up := c.curLine > from, c.curLine < from
+	if c.curLine == from {
+		switch c.revealKey {
+		case "j", "down", "w", "W", "e", "E", "}", "G", "end", "ctrl+d", "ctrl+f", "pgdown", "L":
+			down = true
+		case "k", "up", "b", "B", "{", "g", "home", "ctrl+u", "ctrl+b", "pgup", "H":
+			up = true
+		}
+	}
+	if end := c.curLine; down {
+		for end+1 < n && wordless(end+1) {
+			end++
+		}
+		if end == n-1 && end > c.vp.YOffset+h-1 {
+			c.vp.SetYOffset(min(end-h+1, c.curLine)) // as much as fits with the cursor
+		}
+	}
+	if start := c.curLine; up {
+		for start > 0 && wordless(start-1) {
+			start--
+		}
+		if start == 0 && c.vp.YOffset > 0 {
+			c.vp.SetYOffset(max(0, c.curLine-h+1)) // as much as fits with the cursor
+		}
 	}
 }
 

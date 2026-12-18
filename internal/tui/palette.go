@@ -215,6 +215,22 @@ func (h *helpModel) update(msg tea.KeyMsg, height int) {
 	h.offset = clampRange(h.offset, 0, maxOff)
 }
 
+// wheel scrolls the help with the mouse wheel, three rows a notch.
+func (h *helpModel) wheel(msg tea.MouseMsg, height int) {
+	k := ""
+	switch msg.Button {
+	case tea.MouseButtonWheelDown:
+		k = "j"
+	case tea.MouseButtonWheelUp:
+		k = "k"
+	default:
+		return
+	}
+	for i := 0; i < 3; i++ {
+		h.update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(k)}, height)
+	}
+}
+
 func helpRows(height int) int { return max(3, height-8) }
 
 func (h helpModel) view(width, height int) string {

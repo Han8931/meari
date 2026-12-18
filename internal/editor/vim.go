@@ -34,9 +34,8 @@ func (m *Model) cursorPos() (row, col int) {
 	return m.ta.Line(), li.StartColumn + li.ColumnOffset
 }
 
-// moveTo places the cursor at logical (row, col). Vertical movement goes
-// through CursorUp/Down (which step visual lines), so a guard bounds the loop
-// on soft-wrapped rows; SetCursor clamps the column to the line length.
+// moveTo places the cursor at logical (row, col) and scrolls it into view;
+// SetCursor clamps the column to the line length.
 // repositionMsg is a no-op message pumped through the textarea's Update: the
 // textarea repositions its viewport only there, so direct CursorUp/CursorDown
 // moves (moveTo) would otherwise leave a long jump ({, }, w, search) with the
@@ -44,22 +43,32 @@ func (m *Model) cursorPos() (row, col int) {
 type repositionMsg struct{}
 
 func (m *Model) moveTo(row, col int) {
-	for guard := 0; m.ta.Line() < row && guard < 100000; guard++ {
+	m.place(row, col)
+	m.follow() // scroll the viewport to the cursor
+}
+
+// place is moveTo without scrolling the view to the cursor. It steps whole
+// lines, not screen rows: from a line's end the textarea's CursorDown always
+// moves to the next line, and from its start CursorUp to the previous one,
+// so neither soft-wrap quirk (see cursorDown) can stop it short.
+func (m *Model) place(row, col int) {
+	for m.ta.Line() < row {
 		before := m.ta.Line()
+		m.ta.CursorEnd()
 		m.ta.CursorDown()
-		if m.ta.Line() == before && m.ta.LineInfo().RowOffset == 0 {
-			break // cannot advance further
+		if m.ta.Line() <= before {
+			break
 		}
 	}
-	for guard := 0; m.ta.Line() > row && guard < 100000; guard++ {
+	for m.ta.Line() > row {
 		before := m.ta.Line()
+		m.ta.CursorStart()
 		m.ta.CursorUp()
-		if m.ta.Line() == before && m.ta.LineInfo().RowOffset == 0 {
+		if m.ta.Line() >= before {
 			break
 		}
 	}
 	m.ta.SetCursor(col)
-	m.ta, _ = m.ta.Update(repositionMsg{}) // scroll the viewport to the cursor
 }
 
 // --- Vim word motions (pure text math, unit-testable) ---
@@ -181,7 +190,14 @@ func (m *Model) applyMotion(key string) bool {
 	case "k", "up":
 		m.arrow(tea.KeyUp)
 	case "w", "W":
-		m.motion(nextWordStart)
+		m.motion(func(r []rune, i int) int {
+			// Nothing but whitespace left: go to the last line, as Vim
+			// does, rather than stopping short of trailing blank lines.
+			if j := nextWordStart(r, i); len(r) == 0 || j < len(r)-1 || !isWordSpace(r[j]) {
+				return j
+			}
+			return len(r)
+		})
 	case "e", "E":
 		m.motion(nextWordEnd)
 	case "b", "B":
@@ -205,6 +221,8 @@ func (m *Model) applyMotion(key string) bool {
 		m.arrow(tea.KeyDown)
 	case "ctrl+y":
 		m.arrow(tea.KeyUp)
+	case "ctrl+d", "ctrl+u", "ctrl+f", "ctrl+b", "pgdown", "pgup":
+		m.pageKey(key)
 	default:
 		return false
 	}

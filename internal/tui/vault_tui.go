@@ -762,6 +762,10 @@ func (m VaultModel) activateSidebarSelection() (tea.Model, tea.Cmd) {
 }
 
 func (m VaultModel) handleMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
+	if m.help.open {
+		m.help.wheel(msg, m.height) // scroll the help, not the panes behind it
+		return m, nil
+	}
 	if m.cmdMode {
 		return m, nil
 	}

@@ -886,6 +886,10 @@ func (m *Model) flash(s string) {
 // focuses the pane under the cursor. Other mouse events (motion, other buttons)
 // are ignored.
 func (m Model) handleMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
+	if m.help.open {
+		m.help.wheel(msg, m.height) // scroll the help, not the panes behind it
+		return m, nil
+	}
 	if m.phase == phaseSetup || m.overlay != overlayNone || m.cmdMode {
 		return m, nil
 	}
@@ -910,6 +914,11 @@ func (m Model) handleMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 			m.chat, cmd = m.chat.Update(msg) // the viewport scrolls on wheel events
 			return m, cmd
 		case paneLesson:
+			if m.lessonEditing { // the source editor covers the reading view
+				tm, cmd := m.lessonEditor.Update(msg)
+				m.lessonEditor = tm.(editor.Model)
+				return m, cmd
+			}
 			var cmd tea.Cmd
 			m.lesson, cmd = m.lesson.Update(msg) // scrolls, cursor follows
 			return m, cmd

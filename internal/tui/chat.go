@@ -128,6 +128,11 @@ type chatModel struct {
 	pendingReaderZ, pendingReaderY, pendingReaderYI bool
 	// pendingReaderBracket holds the first "]" or "[" of ]] / [[.
 	pendingReaderBracket rune
+	// revealFrom is 1 + the cursor line a reader key started from, 0 outside
+	// a key: scrollToCursor uses it to tell which end the key moved toward.
+	revealFrom int
+	revealKey  string // the key itself, for when the cursor couldn't move
+
 	// outlineOpen swaps the pane for a heading list (gO); outlineSel is the
 	// highlighted row in it.
 	outlineOpen bool
@@ -220,6 +225,9 @@ func (c *chatModel) setSize(w, h int) {
 	c.docVisual, c.docVisualLine = false, false
 	c.relayout()
 	c.reflow()
+	// A taller pane can hold more of the document than its scroll offset
+	// leaves on screen; SetYOffset re-clamps, so no blank rows show past the end.
+	c.vp.SetYOffset(c.vp.YOffset)
 	if keep {
 		if w != oldW {
 			c.seekAnchor(anchor)
@@ -766,6 +774,15 @@ func (c *chatModel) histKey(msg tea.KeyMsg) bool {
 func (c chatModel) Update(msg tea.Msg) (chatModel, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.MouseMsg:
+		if c.noInput && c.outlineOpen { // the outline covers the document: the wheel moves its selection
+			switch msg.Button {
+			case tea.MouseButtonWheelDown:
+				c.outlineKey("j")
+			case tea.MouseButtonWheelUp:
+				c.outlineKey("k")
+			}
+			return c, nil
+		}
 		var cmd tea.Cmd
 		c.vp, cmd = c.vp.Update(msg)
 		if c.noInput && tea.MouseEvent(msg).IsWheel() {

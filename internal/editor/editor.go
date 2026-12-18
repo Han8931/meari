@@ -130,6 +130,10 @@ type Model struct {
 	visualLine           bool
 	visualTop            int
 
+	// followedAt is the cursor (row, col) the textarea last scrolled to; see
+	// followIfMoved.
+	followedAt [2]int
+
 	// selCapture holds the selection captured when ":" is pressed in Visual
 	// mode, carried into the next RunCommandMsg so a parent command (e.g.
 	// ":edit make this concise") can act on the selected span. Consumed and
@@ -391,12 +395,39 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m.insertClipboard()
 			case "}":
 				m.electricClose()
+			case "pgdown", "pgup":
+				m.pageKey(msg.String())
+				return m, nil
 			}
-			var cmd tea.Cmd
-			m.ta, cmd = m.ta.Update(msg)
+			before := m.ta.Value()
+			cmd := m.taKey(msg)
+			if m.ta.Value() != before {
+				m.fitView()
+			}
 			return m, cmd
 		}
-		return m.updateVim(msg)
+		before := m.ta.Value()
+		tm, cmd := m.updateVim(msg)
+		mm := tm.(Model)
+		// Whatever a command did to the cursor (some move it directly, which
+		// the textarea doesn't follow), never leave it off screen, nor the
+		// view showing blank rows past the end. Only an edit can make the
+		// textarea's idea of the buffer's length stale or leave the view past
+		// the end, so the costlier fixes run only then.
+		if mm.ta.Value() != before {
+			mm.reposition()
+			mm.fitView()
+		} else {
+			mm.followIfMoved()
+		}
+		return mm, cmd
+
+	case tea.MouseMsg:
+		// The wheel is handled here, not by the textarea, whose own scroll
+		// is undone at once by its snap-back to the cursor.
+		if m.wheelMsg(msg) {
+			return m, nil
+		}
 	}
 
 	var cmd tea.Cmd
@@ -462,6 +493,9 @@ func (m Model) updateVim(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m.updateVisual(msg)
 	case modeInsert:
 		switch msg.Type {
+		case tea.KeyPgDown, tea.KeyPgUp:
+			m.pageKey(msg.String())
+			return m, nil
 		case tea.KeyEsc:
 			m.mode = modeNormal
 			// Vim moves the cursor one left when leaving Insert, so it rests ON
@@ -481,9 +515,7 @@ func (m Model) updateVim(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		if msg.String() == "}" {
 			m.electricClose() // dedent a bare-indent line before the brace lands
 		}
-		var cmd tea.Cmd
-		m.ta, cmd = m.ta.Update(msg)
-		return m, cmd
+		return m, m.taKey(msg)
 	case modeCommand:
 		return m.updateCommand(msg)
 	}
@@ -492,7 +524,7 @@ func (m Model) updateVim(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 // arrow sends a synthetic arrow key to the textarea so we reuse its cursor math.
 func (m *Model) arrow(t tea.KeyType) {
-	m.ta, _ = m.ta.Update(tea.KeyMsg{Type: t})
+	m.taKey(tea.KeyMsg{Type: t})
 }
 
 func (m Model) updateNormal(msg tea.KeyMsg) (tea.Model, tea.Cmd) {

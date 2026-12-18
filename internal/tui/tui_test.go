@@ -3,6 +3,7 @@ package tui
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -1603,5 +1604,57 @@ func TestTutorCaptureCommandRegistered(t *testing.T) {
 	m = tm.(Model)
 	if !strings.Contains(m.notice, ":vault") {
 		t.Fatalf(":weave in the tutor TUI should point at the vault, got %q", m.notice)
+	}
+}
+
+// The wheel reaches what's on screen: the source editor while a lesson is
+// being edited (not the hidden reading view), and the help over the panes.
+func TestWheelRoutesToLessonEditorAndHelp(t *testing.T) {
+	m := readyModel(t)
+	lessonX := m.sidebarW + 2 + 3
+	wheel := tea.MouseMsg{Action: tea.MouseActionPress, Button: tea.MouseButtonWheelDown, X: lessonX, Y: 5}
+
+	ed := editor.New(strings.Repeat("lesson source line\n", 200), true, nil)
+	ed.SetSize(m.lessonW, m.contentH)
+	_ = ed.View()
+	m.lessonEditor, m.lessonEditing = ed, true
+	m = step(t, m, wheel)
+	if m.lesson.vp.YOffset != 0 {
+		t.Fatal("the wheel scrolled the hidden reading view, not the source editor")
+	}
+	if !strings.Contains(m.lessonEditor.View(), "  8 ") && !strings.Contains(m.lessonEditor.View(), " 10 ") {
+		t.Fatalf("the source editor didn't scroll:\n%s", m.lessonEditor.View())
+	}
+	m.lessonEditing = false
+
+	m.help = helpModel{open: true, lines: strings.Split(strings.Repeat("help line\n", 200), "\n")}
+	m = step(t, m, wheel)
+	if m.help.offset == 0 {
+		t.Fatal("the wheel should scroll the open help")
+	}
+	if m.lesson.vp.YOffset != 0 {
+		t.Fatal("the wheel scrolled the pane behind the help")
+	}
+}
+
+// With the outline (gO) open, the wheel moves its selection instead of
+// scrolling the hidden document underneath.
+func TestWheelMovesOutlineSelection(t *testing.T) {
+	c := newLessonPane()
+	c.focused = true
+	c.setSize(60, 10)
+	var b strings.Builder
+	for i := 0; i < 30; i++ {
+		b.WriteString("## Section " + strconv.Itoa(i) + "\n\ntext\n\n")
+	}
+	c.setLesson(b.String())
+	c.readerKey(keyRunes("g"))
+	c.readerKey(keyRunes("O"))
+	if !c.outlineOpen {
+		t.Fatal("gO should open the outline")
+	}
+	c, _ = c.Update(tea.MouseMsg{Action: tea.MouseActionPress, Button: tea.MouseButtonWheelDown})
+	if c.outlineSel != 1 || c.vp.YOffset != 0 {
+		t.Fatalf("wheel should move the outline selection (sel=%d, doc top=%d)", c.outlineSel, c.vp.YOffset)
 	}
 }

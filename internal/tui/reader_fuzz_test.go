@@ -22,6 +22,10 @@ var fuzzDocs = []string{
 	"[[",
 	"[[a]][[b]]",
 	"   \n   \n",
+	// Lines that wrap exactly at the pane width (an empty wrap row follows),
+	// rows of 2-cell characters, and words wider than the pane.
+	strings.Repeat(strings.Repeat("x", 40)+"\n", 3) + strings.Repeat("가", 60) + "\n" + strings.Repeat("ab ", 30) + strings.Repeat("y", 50) + "\n\nend",
+	strings.Repeat("한국어 문장입니다 漢字 "+strings.Repeat("z", 90)+"\n", 8),
 }
 
 var fuzzKeys = []string{"h", "j", "k", "l", "w", "b", "e", "W", "B", "E", "0", "^", "$", "g", "G", "{", "}",
@@ -127,7 +131,8 @@ func TestReaderHugeCount(t *testing.T) {
 // motions, Visual modes), sidebar — must never panic or hang.
 func TestVaultKeyFuzz(t *testing.T) {
 	copyToClipboard = func(string) error { return nil }
-	keys := append([]string{"tab", "x", "D", "o", "u", "p", "P", "%", "*", "#", "~", "J", "r", "Y", "ctrl+v", "ctrl+r", "ctrl+o", "ctrl+i"}, fuzzKeys...)
+	keys := append([]string{"tab", "x", "D", "o", "u", "p", "P", "%", "*", "#", "~", "J", "r", "Y", "ctrl+v", "ctrl+r", "ctrl+o", "ctrl+i",
+		"wheel", "wheel", "wheel", "wheel", "?"}, fuzzKeys...)
 	rng := rand.New(rand.NewSource(7))
 	for di, doc := range fuzzDocs {
 		for round := 0; round < 6; round++ {
@@ -151,6 +156,16 @@ func TestVaultKeyFuzz(t *testing.T) {
 				for i := 0; i < 300; i++ {
 					k := keys[rng.Intn(len(keys))]
 					seq = append(seq, k)
+					if k == "wheel" { // a wheel notch anywhere on screen
+						start := time.Now()
+						tm, _ = m.Update(wheelMsgAt(rng.Intn(2) == 0, rng.Intn(max(1, m.width)), rng.Intn(max(1, m.height))))
+						m = tm.(VaultModel)
+						_ = m.View()
+						if d := time.Since(start); d > 300*time.Millisecond {
+							t.Fatalf("slow wheel doc#%d after %q: %v", di, seq, d)
+						}
+						continue
+					}
 					var msg tea.KeyMsg
 					switch k {
 					case "tab":
@@ -220,4 +235,10 @@ func TestReaderBracketBraceVisualEdges(t *testing.T) {
 			}
 		}
 	}
+}
+
+func wheelMsgAt(down bool, x, y int) tea.MouseMsg {
+	msg := wheelMsg(down)
+	msg.X, msg.Y = x, y
+	return msg
 }
