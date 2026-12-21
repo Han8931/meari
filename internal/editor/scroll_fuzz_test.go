@@ -19,7 +19,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 )
 
-var fuzzWords = []string{"a", "word", "longer", "한국어", "문장입니다", "漢字", "🙂", "x=1", "|", "---",
+var fuzzWords = []string{"a", "word", "—", "AD—AS", "→", "α·β", "x≈y…", "½×÷", "café", "longer", "한국어", "문장입니다", "漢字", "🙂", "x=1", "|", "---",
 	"https://example.com/a/very/long/path/that/never/breaks", "", "  ", "\t"}
 
 // fuzzDoc builds a random buffer for a textarea with content width cw.

@@ -17,6 +17,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/mattn/go-runewidth"
+	"github.com/rivo/uniseg"
 )
 
 // tabIndent is inserted when Tab is pressed in Insert (or default) mode. The
@@ -1280,69 +1281,69 @@ func renderSelSegment(line []rune, segStart, segEnd, flatStart, selStart, selCut
 }
 
 // wrapWords splits a line of runes into [start, end) segments that match the
-// bubbles textarea's word-wrap (its unexported wrap), so the Visual renderer's
-// rows line up with the textarea's viewport. A plain width wrap broke lines at
-// different points than the textarea — words break on spaces, not mid-word — so
-// once any line wrapped, the two viewports diverged and the Visual view drifted
-// a row off. This mirrors every quirk that matters for row counts: trailing
-// spaces stay on the wrapped row, an over-long word is hard-broken, and a row
-// that exactly fills the width is followed by an empty segment. A line always
-// yields at least one (possibly empty) segment so empty lines still occupy a row.
+// bubbles textarea's word-wrap, so the Visual renderer, mouse mapping and
+// wheel scrolling line up with the textarea's rows. It is the textarea's own
+// algorithm (bubbles v1.0.0 textarea.wrap), copied with its exact width
+// functions — uniseg for row and word widths, go-runewidth for the last
+// rune — because any other width measure drifts on characters whose width is
+// ambiguous (—, →, ·, Greek letters…). The textarea writes each original
+// rune to exactly one row (whitespace as a space) and adds one trailing space
+// at the very end, so row lengths map straight back to rune ranges. A row
+// that exactly fills the width is followed by an empty segment, and a line
+// always yields at least one (possibly empty) segment.
 func wrapWords(line []rune, width int) [][2]int {
-	if len(line) == 0 {
-		return [][2]int{{0, 0}}
-	}
-	if width < 1 {
-		width = 1
-	}
 	var (
-		segs   [][2]int
-		start  int // original index where the open row begins
-		rowLen int // original runes committed to the open row
-		rowW   int // display width of the open row
+		rows   = []int{0} // rune count of each wrapped row
+		rowW   = []int{0} // display width of each row (uniseg, as the textarea)
 		word   []rune
-		wordW  int
+		row    int
 		spaces int
 	)
-	commit := func(n, w int) { rowLen += n; rowW += w }
+	add := func(rs []rune, n int) {
+		rows[row] += len(rs) + n
+		rowW[row] = rowW[row] + uniseg.StringWidth(string(rs)) + n
+	}
 	newRow := func() {
-		segs = append(segs, [2]int{start, start + rowLen})
-		start += rowLen
-		rowLen, rowW = 0, 0
+		row++
+		rows = append(rows, 0)
+		rowW = append(rowW, 0)
 	}
 	for _, r := range line {
 		if unicode.IsSpace(r) {
 			spaces++
 		} else {
 			word = append(word, r)
-			wordW += runewidth.RuneWidth(r)
 		}
-		switch {
-		case spaces > 0:
-			// A word is complete; place it (with its trailing spaces) on the
-			// open row, or wrap to a new one if it no longer fits.
-			if rowW+wordW+spaces > width {
+		if spaces > 0 {
+			if rowW[row]+uniseg.StringWidth(string(word))+spaces > width {
 				newRow()
 			}
-			commit(len(word)+spaces, wordW+spaces)
-			word, wordW, spaces = word[:0], 0, 0
-		case wordW+runewidth.RuneWidth(word[len(word)-1]) > width:
-			// A single word wider than the row: hard-break it like the textarea.
-			if rowLen > 0 {
-				newRow()
+			add(word, spaces)
+			spaces = 0
+			word = nil
+		} else {
+			lastCharLen := runewidth.RuneWidth(word[len(word)-1])
+			if uniseg.StringWidth(string(word))+lastCharLen > width {
+				if rows[row] > 0 {
+					newRow()
+				}
+				add(word, 0)
+				word = nil
 			}
-			commit(len(word), wordW)
-			word, wordW = word[:0], 0
 		}
 	}
-	// Flush the final pending word; the textarea injects a trailing space here
-	// (not an original rune, so it never shifts a range) and pushes the word to a
-	// fresh row when the open one is already full.
-	if rowW+wordW+spaces >= width {
+	if rowW[row]+uniseg.StringWidth(string(word))+spaces >= width {
 		newRow()
 	}
-	commit(len(word)+spaces, wordW+spaces)
-	segs = append(segs, [2]int{start, start + rowLen})
+	add(word, spaces+1) // +1: the textarea's trailing space
+
+	segs := make([][2]int, len(rows))
+	start, n := 0, len(line)
+	for i, k := range rows {
+		end := min(start+k, n)
+		segs[i] = [2]int{min(start, n), end}
+		start += k
+	}
 	return segs
 }
 

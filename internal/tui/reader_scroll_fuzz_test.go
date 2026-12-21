@@ -33,6 +33,7 @@ var readerBlocks = []string{
 	"- item one\n- item two\n  - nested",
 	"---",
 	"https://example.com/a/very/long/path/that/never/breaks/anywhere/at/all",
+	"Aggregate demand slopes down — prices → output; α·β ≈ γ… and ½×÷ café, again — and again → done.",
 	"x",
 	"",
 }
