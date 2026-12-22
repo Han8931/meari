@@ -54,8 +54,14 @@ fn later<T: PartialOrd + std::fmt::Debug>(a: &T, b: &T) {
 
 Common building blocks: `PartialOrd` for `<`/`>`, `Copy` when a value may be
 copied out through a reference, `Clone` for `.clone()`, and `Debug` for `{:?}`.
-Dereferencing `&T` does not itself promise a copy; the `T: Copy` bound is what
-makes `let value = *reference` legal without moving out of borrowed data.
+
+The `Copy` one is worth spelling out, because it is the bound the exercise needs
+and the reason is easy to miss. `items: &[T]` is borrowed, so `*iter.next()?`
+tries to take a `T` *out* of data you do not own. For most types that would be a
+move, and moving out of a borrow is exactly what [[rust-b-ownership|Ownership &
+Moves]] forbids. `T: Copy` is what makes it legal: there is nothing to move,
+because reading the value duplicates it and leaves the original in place. The
+`*` does not promise that by itself — the bound does.
 
 ## The `where` clause
 
@@ -72,6 +78,25 @@ where
 }
 ```
 
+Readability is the everyday reason, but `where` is not only sugar: it can state
+bounds the inline form has nowhere to put. An inline bound attaches to a
+parameter you declared, so it can only ever constrain `T` itself. A `where`
+clause takes a whole *type* on its left, which may be one you built out of `T`:
+
+```rust
+fn show_all<T>(items: &[T]) -> String
+where
+    Vec<T>: std::fmt::Debug,     // a bound on Vec<T>, not on T
+    T: Clone,
+{
+    format!("{:?}", items.to_vec())
+}
+```
+
+There is nowhere to write `Vec<T>: Debug` inside the `<...>`. When you meet a
+bound that will not fit inline, that is the signal to reach for `where` rather
+than to restructure the function.
+
 ## Why bounds are required
 
 Without a bound, the compiler knows nothing about `T`, so it won't let you
@@ -85,13 +110,34 @@ implementation receives: every operation promised by the bounds
 caller must provide:      one concrete type implementing every bound
 ```
 
-The compiler checks the generic body once against those promises. It does not
-wait for a convenient caller to make an otherwise invalid operation safe.
+The compiler checks the generic body **once**, against the bounds alone — not
+once per caller. So an operation your body performs has to be justified by a
+bound even if every caller you happen to have would support it. This is the
+opposite of C++ templates, where the body is only checked once a concrete type
+is substituted and errors surface at instantiation; in Rust a generic function
+that compiles cannot fail to compile later because of who called it.
 
-One sharp edge: `PartialOrd` permits values that are not comparable, notably
-floating-point `NaN`. The exercise returns the greatest item according to the
-comparisons it actually observes; it does not define special `NaN` behavior.
-Use `Ord` when your algorithm requires a total ordering.
+## Optional: the sharp edge in `PartialOrd`
+
+`PartialOrd` is *partial* for a reason: it allows pairs of values that simply do
+not compare. Floating-point `NaN` is the one you will actually hit — every
+comparison against it is false, including `NaN > x`, `NaN < x`, and `NaN == NaN`.
+
+That is not a trivia point, because it makes `largest` depend on *position*:
+
+```rust
+largest(&[1.0, f64::NAN, 3.0]);   // Some(3.0)
+largest(&[3.0, f64::NAN, 1.0]);   // Some(3.0)
+largest(&[f64::NAN, 1.0, 3.0]);   // Some(NaN)
+```
+
+The third case is the surprise. `max` starts as `NaN`, every later `x > max`
+compares against `NaN` and is false, so nothing ever replaces it. A `NaN` in
+front poisons the scan; a `NaN` in the middle is skipped over harmlessly.
+
+Nothing here is a bug in the exercise — it is what `PartialOrd` promises, no
+more. When your algorithm needs every pair to be comparable, require `Ord`
+instead, which the floating-point types deliberately do not implement.
 
 ## Your turn
 

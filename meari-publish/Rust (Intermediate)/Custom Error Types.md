@@ -75,9 +75,9 @@ enum ParseError {
 ## Make it a proper error
 
 Two traits turn an enum into a first-class error. `Display` gives a human
-message; `std::error::Error` lets it slot into the wider error ecosystem and
-supports features such as exposing an underlying source error. `Error` requires
-`Display` + `Debug`, which is why we add both:
+message. `std::error::Error` is the shared vocabulary that the rest of Rust uses
+to mean "this is an error" — and `Error` requires `Display` + `Debug`, which is
+why we add both:
 
 ```rust
 impl std::fmt::Display for ParseError {
@@ -92,7 +92,36 @@ impl std::fmt::Display for ParseError {
 impl std::error::Error for ParseError {}     // default methods are enough
 ```
 
-Now `ParseError` prints nicely and works anywhere an `Error` is expected.
+### What the empty `impl` buys you
+
+That `impl` block has no body, which makes it look like a formality. It is not —
+it is the thing that lets your type stand in for *any* error. The payoff is
+`Box<dyn Error>`, the trait object from
+[[rust-i-trait-objects|Trait Objects & Dynamic Dispatch]], used here as a return
+type meaning "some error; the caller will decide how much it cares":
+
+```rust
+fn run() -> Result<u32, Box<dyn Error>> {
+    let a = parse_u32("10")?;       // fails with ParseError
+    let b: u32 = "32".parse()?;     // fails with ParseIntError — a different type
+    Ok(a + b)
+}
+```
+
+Two unrelated error types flow out of one function through one return type, and
+`?` accepts both. Without `impl Error for ParseError`, the first `?` would not
+compile. You also inherit `source()`, which returns `Option<&dyn Error>` and
+defaults to `None` — that is what "default methods are enough" means. A variant
+that wrapped an underlying error would override `source` to return it, letting a
+caller walk the chain of causes down to the root.
+
+`Display` and `Debug` stay distinct throughout:
+
+```rust
+let e = parse_u32("abc").unwrap_err();
+println!("{e}");      // 'abc' is not a number   — for a person
+println!("{e:?}");    // NotANumber("abc")       — for you, in a log or a test
+```
 
 Keep the roles separate:
 

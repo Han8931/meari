@@ -59,12 +59,48 @@ match n {
 }
 ```
 
-Arms are tried top to bottom, so order matters: put the specific cases first.
+A guard is evaluated only after its pattern matches: first the shape has to fit,
+then the `if` has to hold. If the guard fails, the arm is declined and matching
+continues with the next one.
 
-A guard is evaluated only after its pattern matches. Guards also do not make a
-non-exhaustive set of patterns exhaustive, because the compiler does not reason
-that arbitrary guard expressions cover every remaining value. Keep an
-unguarded fallback when other values are possible.
+### Order matters, and guards hide the evidence
+
+Arms are tried top to bottom, so a broad arm placed early swallows everything
+after it. Usually the compiler protects you:
+
+```rust
+match n {
+    _ => "catch-all",
+    5 => "five",        // warning: unreachable pattern — no value can reach this
+}
+```
+
+Add a guard, though, and that protection disappears:
+
+```rust
+fn ordering(n: i32) -> &'static str {
+    match n {
+        x if x < 10 => "small",
+        5 => "exactly five",     // never runs — and NO warning
+        _ => "big",
+    }
+}
+
+ordering(5)     // "small"
+```
+
+A guard is an arbitrary expression, so the compiler will not try to prove what
+it does or does not cover. It cannot tell that `x < 10` already claims `5`, so
+it says nothing, and the dead arm looks perfectly healthy. Swapping the two
+lines gives `"exactly five"`.
+
+The habit that avoids this: **specific arms before general ones**, guarded arms
+included. When an arm you expected to fire never does, suspect a guard above it
+before you suspect the pattern itself.
+
+For the same reason, guards never make a non-exhaustive `match` exhaustive. The
+compiler will not accept `x if x >= 0` and `x if x < 0` as covering every
+integer, so keep an unguarded fallback whenever other values are possible.
 
 ## Binding with `@`
 
@@ -77,10 +113,54 @@ match code {
 }
 ```
 
+The reason `@` exists is that those two jobs are normally split between
+different kinds of pattern, and some patterns only do the testing half. A bare
+`n` binds but tests nothing. A range like `200..=299` tests but binds nothing —
+so inside that arm you would have no name for the matched value, even though you
+just proved something about it. `@` is the glue:
+
+```rust
+n @ 200..=299
+^   ^^^^^^^^^
+|   the test
+the binding
+```
+
+Without it you end up re-fetching the value you already had, which is why the
+alternative spelling is clumsier and easy to get wrong:
+
+```rust
+code if (200..=299).contains(&code) => println!("success ({code})"),
+```
+
+`@` is most useful exactly where a pattern is doing real testing work: ranges
+like this one, and nested patterns such as `Message::Move { x: x @ 0..=10, .. }`
+where you want both the check and the inner value.
+
+## Or-patterns with `|`
+
+One arm can accept several alternatives, which keeps related cases on one line
+rather than duplicating a body:
+
+```rust
+fn is_vowel(c: char) -> bool {
+    matches!(c, 'a' | 'e' | 'i' | 'o' | 'u')
+}
+
+match code {
+    400 | 401 | 403 | 404 => "client error",
+    _ => "other",
+}
+```
+
+The alternatives may be mixed with ranges (`0 | 2..=9`). The one rule: every
+alternative must bind exactly the same names, since the arm's body has to work
+whichever one matched.
+
 ## `let ... else`
 
-When you only care about the success case, `let else` binds it or bails out (with
-`return`, `break`, ...) in the failing case — no nesting:
+When you only care about the success case, `let else` binds it or bails out in
+the failing case — no nesting:
 
 ```rust
 let Ok(port) = "8080".parse::<u16>() else {
@@ -89,11 +169,33 @@ let Ok(port) = "8080".parse::<u16>() else {
 // `port` is in scope from here on
 ```
 
+[[rust-b-enums|Enums & Pattern Matching]] introduced the form; the rule worth
+adding here is **why the `else` block must diverge**. Look at what the statement
+promises: after it, `port` exists. The compiler enforces that promise literally.
+If the pattern did not match there is no value to call `port`, so the only way
+the `else` block can be acceptable is by never reaching the following line —
+`return`, `break`, `continue`, or a panic.
+
+So this is rejected, and the error names exactly that requirement:
+
+```rust
+let Ok(port) = text.parse::<u16>() else {
+    0        // error: `else` clause of `let...else` does not diverge
+};
+```
+
+Falling out of the block with a value is not an option, because `let else` has
+no mechanism to use it — unlike `unwrap_or(0)`, which is the right tool when a
+default is what you actually want. Use `let else` for "bind it or leave", and
+`unwrap_or`/`unwrap_or_else` for "bind it or substitute".
+
 ## Your turn
 
-1. **Order arms:** Predict which arm wins when a value satisfies both a broad
-   pattern and a later guarded arm.
-2. **Separate jobs:** In `n @ 200..=299`, identify the test and the new binding.
+1. **Order arms:** Predict what `ordering(5)` returns, then say why the compiler
+   warns about an unreachable arm in the unguarded version but stays silent in
+   the guarded one.
+2. **Separate jobs:** In `n @ 200..=299`, identify the test and the new binding,
+   and say which half a bare `200..=299` would be missing.
 3. **Explain divergence:** State why the `else` block of `let ... else` must
    leave the surrounding flow with `return`, `break`, `continue`, or panic.
 4. **Implement:** Parse a port with `let ... else`, then classify status codes

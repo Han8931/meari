@@ -90,12 +90,21 @@ let zoo: Vec<Box<dyn Animal>> = vec![Box::new(Dog), Box::new(Bird)];
 
 Calling `a.legs()` on a `Box<dyn Animal>` looks up the right method *at runtime*
 through a small table of function pointers (a "vtable"). That's **dynamic
-dispatch** — slightly slower than static, but it's what lets one loop walk a
-mixed collection:
+dispatch**, and it is what lets one loop walk a mixed collection:
 
 ```rust
 let total: u32 = zoo.iter().map(|a| a.legs()).sum();
 ```
+
+The cost is usually described as "slower", which is vague enough to be useless.
+Concretely, two things happen. The call goes through a pointer the compiler
+cannot resolve, which is a cheap extra indirection; and because the target is
+unknown at compile time, the method **cannot be inlined**, which blocks the
+optimizations that inlining would have unlocked around it. The second effect is
+the one that matters, and it matters most for tiny methods in hot loops —
+`legs()` returning a constant is the worst case, a method that parses a file is
+the best. Static dispatch pays the opposite price: a separate compiled copy per
+type, so more code and a bigger binary.
 
 Rule of thumb: reach for `dyn` when you truly need to mix types in one place;
 prefer plain trait bounds otherwise.
@@ -128,28 +137,60 @@ find its trait methods.
 
 ## Not every trait is dyn-compatible
 
-A trait used as `dyn Trait` must let Rust build one usable method table. As a
-practical first rule, methods callable through the trait object cannot be generic
-and cannot return a bare `Self`:
+A trait used as `dyn Trait` must let Rust build one usable method table. Work
+from that requirement and the two common restrictions explain themselves — a
+vtable is a fixed, finite array of function pointers, built once per implementing
+type:
 
 ```rust
 trait Factory {
     fn make<T>(&self) -> T;       // generic method
-    fn duplicate(&self) -> Self;  // result size is unknown through `dyn Factory`
+    fn duplicate(&self) -> Self;  // returns bare Self
 }
 ```
 
-Such methods can sometimes be restricted with `where Self: Sized`, leaving the
-rest of the trait usable as an object. When the compiler says a trait “is not dyn
-compatible,” inspect its method signatures first.
+- `make<T>` would need **one vtable entry per `T` anyone ever calls it with**.
+  Those instantiations are created by callers all over the program, so the table
+  could never be finished. There is no finite array to build.
+- `duplicate` returns `Self` *by value*. Through `dyn Factory` the concrete type
+  has been erased, so the caller cannot know how large the returned value is or
+  how much stack to reserve for it.
 
-Separate two questions that are often blurred:
+The compiler says exactly this:
+
+```
+error[E0038]: the trait `Factory` is not dyn compatible
+  |     fn make<T>(&self) -> T;
+  |        ^^^^ ...because method `make` has generic type parameters
+  |     fn duplicate(&self) -> Self;
+  |                            ^^^^ ...because method `duplicate` references
+  |                                 the `Self` type in its return type
+```
+
+Here is the part worth noticing: that trait **definition compiles perfectly
+well**. The error appears only where someone writes `dyn Factory`. Dyn
+compatibility is a property of *using* a trait as an object, not of declaring
+it, which is why these two questions must be kept apart:
 
 1. **Does a concrete type implement the trait?**
 2. **Can the trait be used behind `dyn`?**
 
-A trait can be useful as a generic bound even when its method shapes prevent a
-trait object.
+A trait can be entirely useful as a generic bound while failing the second test.
+And when only a method or two is the problem, `where Self: Sized` excuses them
+from the vtable and leaves the rest of the trait object-usable:
+
+```rust
+trait Factory {
+    fn label(&self) -> String;                            // in the vtable
+    fn make<T: Default>(&self) -> T where Self: Sized;    // excused
+    fn duplicate(&self) -> Self where Self: Sized;        // excused
+}
+
+fn describe(f: &dyn Factory) -> String { f.label() }      // compiles
+```
+
+The cost is that the excused methods are callable only on a concrete type, never
+through `dyn Factory`.
 
 ## Your turn
 

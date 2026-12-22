@@ -80,25 +80,51 @@ add(self, other) consumes two Money values and returns one Money
 ```
 
 The full trait is `Add<Rhs = Self>`. `Rhs` has a default, so `impl Add for Money`
-means the right-hand side is also `Money`. You can deliberately choose a
-different input or output when the operation calls for it:
+means the right-hand side is also `Money`. Name a different `Rhs` when the
+operation genuinely mixes types — here, adding plain seconds to a duration:
 
 ```rust
-// Duration + u32 seconds -> Duration
-// impl Add<u32> for Duration { type Output = Duration; ... }
+#[derive(Debug, PartialEq)]
+struct Duration { secs: u32 }
+
+impl Add<u32> for Duration {
+    type Output = Duration;
+    fn add(self, extra: u32) -> Duration {
+        Duration { secs: self.secs + extra }
+    }
+}
+
+let later = Duration { secs: 60 } + 30;    // Duration { secs: 90 }
 ```
 
-For non-`Copy` values, decide whether consuming the operands is appropriate. You
-can instead implement `Add` for references, but that is a separate implementation
-with its own ownership contract.
+Note that this does **not** also define `30 + Duration { secs: 60 }`. Operators
+are not symmetric for free; the left operand decides which impl runs, so the
+reversed form needs `impl Add<Duration> for u32` written separately.
+
+For non-`Copy` values, decide whether consuming the operands is appropriate.
+`Money` escaped the question by being `Copy`, but a type holding a `String`
+cannot. Implementing `Add` **for references** keeps both operands alive:
 
 ```rust
-// This implementation would allow `&left + &right` without consuming either:
-// impl Add<&Money> for &Money {
-//     type Output = Money;
-//     ...
-// }
+#[derive(Debug, PartialEq)]
+struct Report(String);
+
+impl Add<&Report> for &Report {
+    type Output = Report;
+    fn add(self, other: &Report) -> Report {
+        Report(format!("{}{}", self.0, other.0))
+    }
+}
+
+let left = Report(String::from("a"));
+let right = Report(String::from("b"));
+let joined = &left + &right;       // Report("ab")
+println!("{left:?} {right:?}");    // still usable — nothing was moved
 ```
+
+Here `Self` is `&Report`, not `Report`, so `fn add(self, ...)` consumes only the
+reference. This is why the standard library's `String` supports `s + &t` with
+that asymmetric shape: someone made exactly this ownership decision for you.
 
 The operator syntax does not hide ownership. The chosen trait implementation
 determines whether the left and right operands are values or references.

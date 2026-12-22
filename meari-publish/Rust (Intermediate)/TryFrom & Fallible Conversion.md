@@ -78,12 +78,38 @@ The annotation on `try_into` matters when context does not otherwise determine
 the destination type. Many types could conceivably be built from one `i32`, so
 Rust needs to know which conversion you want.
 
+The `_` in `Result<Even, _>` is the same "work this one out for me" placeholder
+you met in `collect::<Vec<_>>()`. You have to name `Even`, because that is what
+selects the impl; you do not have to name the error type, because once the impl
+is chosen its `type Error = String` is already decided. Writing
+`Result<Even, String>` would be correct and merely redundant.
+
 ## Validate before narrowing
 
 The exercise stores a valid percentage as `u8`, but its input is `i32`. Check
-the range *before* writing `value as u8`: an `as` cast would wrap or truncate an
-invalid integer rather than report failure. After `(0..=100).contains(&value)`
-succeeds, the cast is known to preserve the value.
+the range *before* writing `value as u8`, because an `as` cast never reports
+failure — it just produces some `u8` and moves on. What it produces is worth
+seeing exactly, since it is less dramatic than people expect:
+
+```rust
+150i32 as u8      // 150   — fits in u8, kept exactly
+101i32 as u8      // 101   — fits in u8, kept exactly
+300i32 as u8      // 44    — wrapped (300 - 256)
+-1i32  as u8      // 255   — wrapped
+```
+
+Two different failures hide in that table, and only one is the famous one.
+`300` and `-1` wrap to nonsense, which is the behaviour everyone warns about.
+But `150` is the more instructive case: the cast is perfectly faithful — `150`
+*is* a valid `u8` — and the result is still not a valid percentage. No amount of
+care about overflow would have caught it.
+
+That is the real point. `as` answers "does this number fit in the destination
+type?" The question you actually care about is "is this number a percentage?"
+Those are different questions, and the type system cannot guess that you meant
+the second one. `(0..=100).contains(&value)` is where the second question gets
+asked; once it succeeds, the cast is known to preserve the value, and `as`
+becomes a safe formality rather than a decision.
 
 This pattern makes an invalid state hard to construct: code outside the module
 can work with `Percent` after validation instead of repeatedly checking a raw
@@ -104,8 +130,9 @@ cannot bypass its checked constructor, which is why field visibility matters.
 
 ## Your turn
 
-1. **Predict:** State what `150 as u8` does and why it must not happen before
-   validation.
+1. **Predict:** Give the results of `150 as u8`, `300 as u8`, and `-1 as u8`,
+   then say which of the three shows that a successful cast still proves
+   nothing about validity.
 2. **Trace:** Follow `50` and `-1` through the conversion branches.
 3. **Infer:** Explain why `let p: Result<Percent, _> = 50.try_into()` supplies
    information the method call needs.

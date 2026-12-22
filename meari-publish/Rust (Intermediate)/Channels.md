@@ -87,15 +87,31 @@ Trace sender ownership to understand termination:
 
 ```
 original tx ──clone──► worker tx #1 ──┐
-            └clone──► worker tx #2 ──┼── send values to rx
-drop original tx                     │
-workers finish and drop clones ──────┘
+            └─clone──► worker tx #2 ──┤
+                                      ├── send values to rx
+drop(original tx)                     │
+workers finish, clones drop ──────────┘
+
 no senders remain → rx iteration ends
 ```
 
 Dropping the original sender is not a signal value sent through the channel. It
 removes one sender handle. The receiver reports disconnection only when **all**
 sender handles are gone.
+
+### Why `send` returns a `Result`
+
+The examples write `tx.send(value).unwrap()`, and that `Result` is not
+bureaucracy. Sending fails in exactly one case: the **receiver** has been
+dropped, so there is nobody left to take the value. There is no queue-full case
+to worry about — `mpsc::channel()` is unbounded.
+
+That makes the error genuinely informative. A failed `send` means the consumer
+has gone away, and the value you tried to send is handed back to you inside the
+error so it is not silently lost. A worker that gets one has usually learned
+that it should stop working. `unwrap()` is reasonable here, where the receiver
+demonstrably outlives the workers; a long-running producer would more often
+treat the error as its signal to shut down cleanly.
 
 Messages from different producers may interleave nondeterministically. The
 exercise sums values, so order does not affect the result. An application that

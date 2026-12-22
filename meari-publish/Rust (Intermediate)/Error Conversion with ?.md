@@ -83,9 +83,16 @@ match expression {
 }
 ```
 
-The real definition is more general, but this expansion is the right mental
-model here. Notice that `?` unwraps only the success value; the surrounding
-function still returns a `Result`.
+That expansion is the right mental model for `Result`, and it is worth knowing
+what it simplifies. `?` is not hard-wired to `Result` — it is defined by a trait
+(`Try`), which is also why the same `?` works on `Option`, where it returns
+`None` early and no `From` conversion is involved. The conversion step above is
+specifically the `Result` behaviour.
+
+Notice too that `?` unwraps only the success value. It does not make the
+function stop returning a `Result`: `let n: i32 = s.parse()?;` gives you a plain
+`i32` to work with, while `double` still hands its caller a
+`Result<i32, AppError>`. The `?` moved the error handling, it did not remove it.
 
 Trace the two paths:
 
@@ -96,8 +103,10 @@ Trace the two paths:
                           └── return Err(AppError::Parse(...))
 ```
 
-The conversion happens only on the error path. The success type still has to
-fit the expression around `?`.
+The conversion happens only on the **error** path. Nothing converts the success
+value — `"12".parse()?` hands back the `i32` unchanged, so it still has to fit
+whatever you are doing with it. `?` rescues you from mismatched *error* types,
+never from a mismatched success type.
 
 ## Why this is the good path
 

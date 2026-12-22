@@ -84,6 +84,19 @@ The `impl` block repeats the lifetime, and methods can hand back references that
 share it:
 
 ```rust
+impl<'a> Excerpt<'a>     // declare 'a, then write the type being implemented
+//  ^^^^         ^^^^
+//  declares     uses it
+```
+
+Those two `<'a>` are the same pair of jobs as the two `<T>` in `impl<T> Point<T>`
+from [[rust-b-generics|Generics]]. The first **declares** the label — "this block
+is written for some lifetime, and I am calling it `'a`" — and the second **uses**
+it to name which type the block is about: `Excerpt<'a>`, for every choice of
+`'a`. A lifetime is a generic parameter like any other; it just happens to be
+spelled with a tick.
+
+```rust
 impl<'a> Excerpt<'a> {
     fn new(text: &'a str) -> Self {
         Excerpt { text }
@@ -128,17 +141,41 @@ Do not add a lifetime because it looks more advanced. If the value should keep
 the text independently, own a `String`. Use a lifetime when “this is a view into
 someone else's data” is genuinely part of the type's meaning.
 
-Also notice the two distinct relationships in
-`fn first_word(&self) -> &'a str`: `&self` is a short borrow needed to call the
-method, while `'a` describes the stored input. The returned slice comes from
-`self.input`, so it may remain usable after that short method call ends.
+## Why `-> &'a str` is not optional here
+
+In `fn first_word(&self) -> &'a str`, the `'a` is doing real work, and the third
+elision rule from [[rust-i-lifetimes|Lifetime Annotations]] is the reason. Leave
+the label off and that rule hands the output `&self`'s lifetime instead of `'a`,
+which quietly ties the returned word to the *parser* rather than to the text:
+
+```rust
+fn first_word(&self) -> &str {        // elided: output borrows from &self
+    self.input.split_whitespace().next().unwrap_or("")
+}
+```
+
+```rust
+let text = String::from("hello world");
+let word;
+{
+    let parser = Parser::new(&text);
+    word = parser.first_word();
+}                                     // parser dropped here
+println!("{word}");                   // error[E0597]: `parser` does not live long enough
+```
+
+The error names `parser`, even though the text it points into is perfectly
+alive. Writing `-> &'a str` says what is actually true — the slice comes from
+the stored input, not from the handle — and the snippet compiles. This is the
+one place where elision's convenient default is the wrong answer, so a borrowing
+struct's accessors usually spell `'a` out.
 
 ## Your turn
 
 1. **Classify:** Decide whether a long-lived user profile and a temporary parser
    should own or borrow their text.
 2. **Trace:** Identify the short `&self` borrow and stored `'a` relationship in
-   `first_word`.
+   `first_word`, then predict what breaks if you let elision choose instead.
 3. **Diagnose:** Try moving a `Parser` outside the scope of its owned input.
 4. **Implement:** Build `Parser<'a>` and return its first word as a slice into
    the original text, with no copying.

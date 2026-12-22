@@ -84,7 +84,7 @@ impl Container for Bag {
 `String` in the trait name or method call; the implementation fixes that
 relationship.
 
-When reading `C::Item`, substitute from the implementation:
+When reading `C::Item` in generic code, substitute from the implementation:
 
 ```
 C = Bag
@@ -92,25 +92,57 @@ Bag implements Container with Item = String
 therefore C::Item = String
 ```
 
-`Self` inside a trait or implementation means the implementing type. `C::Item`
-in generic code means the associated `Item` selected by `C`'s implementation.
-
 ## Why not a generic `<T>`?
 
-A generic trait (`Container<T>`) could be implemented many times for one type,
-with different `T`s. An associated type says "there is exactly **one** Item type
-per implementor" — cleaner when only one answer makes sense, which is why
-`Iterator` uses it.
+The difference is **how many times one type may implement the trait**.
 
-That distinction affects inference. With `Container<T>`, code may need help
-choosing which implementation it means. With `Container`, Rust can start from
-the implementor and determine its item type:
+A generic trait, `Container<T>`, can be implemented repeatedly for the same type
+with different `T`s — and that is sometimes exactly what you want. Here is a
+trait where it is legitimate:
+
+```rust
+trait Convert<T> {
+    fn convert(&self) -> T;
+}
+
+struct Reading(f64);
+
+impl Convert<String> for Reading {
+    fn convert(&self) -> String { format!("{}", self.0) }
+}
+
+impl Convert<i64> for Reading {
+    fn convert(&self) -> i64 { self.0 as i64 }
+}
+```
+
+`Reading` converts to two different things, so two impls make sense. The price
+is that a call no longer determines itself:
+
+```rust
+let r = Reading(3.7);
+let s: String = r.convert();   // fine, the annotation picks the impl
+let n: i64 = r.convert();      // fine
+let x = r.convert();           // error[E0283]: type annotations needed
+                               // note: multiple `impl`s satisfying
+                               //       `Reading: Convert<_>` found
+```
+
+An associated type removes that choice on purpose. `type Item;` says there is
+exactly **one** `Item` per implementor, so Rust can start from the implementor
+and work the item type out with nothing to disambiguate:
 
 ```rust
 fn inspect<C: Container>(container: &C, index: usize) -> Option<&C::Item> {
     container.get(index)
 }
 ```
+
+That is why `Iterator` uses `type Item` rather than `Iterator<T>`: a `Vec<i32>`
+iterator yields `i32` and nothing else, so being *able* to implement it a second
+time would buy no expressiveness and cost an annotation at every call. Choose an
+associated type when one answer per implementor is the whole truth; choose a
+generic parameter when several answers are genuinely meaningful.
 
 ## Default methods can use it
 
@@ -132,6 +164,7 @@ operation, then define convenient operations in terms of it.
 1. **Substitute:** If `Bag::Item = String`, read
    `Option<&Bag::Item>` as a concrete type.
 2. **Compare designs:** Explain when `Container<T>` permits a choice that
-   `Container { type Item; }` deliberately removes.
+   `Container { type Item; }` deliberately removes, and what that choice costs
+   at the call site.
 3. **Fill:** Define the default `first` method in terms of required `get`.
 4. **Implement:** Give `Stack` the one associated item type `i32`.

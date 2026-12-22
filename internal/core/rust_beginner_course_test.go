@@ -29,7 +29,7 @@ func TestRustCourseStudyChallenges(t *testing.T) {
 		topics                int
 	}{
 		{"beginner", "meari-publish", "Rust (Beginner)", "rust-beginner", 22},
-		{"intermediate", "meari-course", "Rust (Intermediate)", "rust-intermediate", 18},
+		{"intermediate", "meari-publish", "Rust (Intermediate)", "rust-intermediate", 18},
 	}
 	for _, tc := range courses {
 		t.Run(tc.name, func(t *testing.T) {

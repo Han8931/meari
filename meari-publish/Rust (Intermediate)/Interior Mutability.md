@@ -62,11 +62,16 @@ keeping that mutation controlled behind its methods.
 
 Some values are logically shared even though they record internal bookkeeping:
 a test spy records calls, a cache remembers computed values, or a logger stores
-events. Requiring `&mut self` would make the entire outer value exclusively
-borrowed. A `RefCell<T>` narrows that flexibility to one field:
+events. None of those are things a caller thinks of as "modifying" the object,
+yet all of them write to a field.
 
-Put the `RefCell` inside the outer type, and its methods can mutate that field
-through `&self` while the rest of the type remains ordinarily borrowed:
+Declaring `record(&mut self)` would say otherwise, and the cost is paid by
+everyone: an `&mut self` method locks the **entire** value for its duration, so
+while a log entry is being written nothing else may even read the logger. A
+`RefCell<T>` narrows that exclusivity from the whole struct down to the single
+field that actually changes. Put the `RefCell` around that field, and the
+methods can mutate it through `&self` while the rest of the type stays
+ordinarily borrowable:
 
 ```rust
 use std::cell::RefCell;
@@ -97,8 +102,22 @@ let length = cell.borrow().len();      // now a shared borrow is fine
 ```
 
 Overlapping an incompatible borrow panics. For code that must handle contention,
-`try_borrow()` and `try_borrow_mut()` return a `Result` instead. Keep guards
-short-lived and never call unknown code while holding one.
+`try_borrow()` and `try_borrow_mut()` return a `Result` instead.
+
+Hence the two habits: keep guards short-lived, and never call unknown code while
+holding one. The second is the one that bites. If you hold a `borrow_mut()` and
+call a closure, a trait method, or a callback you did not write, that code may
+reach the same `RefCell` and ask to borrow it again — and the panic lands in
+*your* method, with a message about a borrow that is nowhere in sight:
+
+```rust
+let cell = RefCell::new(vec![1]);
+let guard = cell.borrow_mut();
+let length = cell.borrow().len();    // panics: already mutably borrowed
+```
+
+Taking a short guard, finishing with it, and only then calling out is what keeps
+this impossible rather than merely unlikely.
 
 The ordinary borrow rule still exists; only its enforcement time changes:
 

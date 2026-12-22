@@ -47,6 +47,21 @@ let words: Vec<String> = lines
 iterators into one stream. The `&str` values borrow from `lines`; `to_uppercase`
 creates owned `String`s, so the collected result no longer borrows from it.
 
+One piece of that chain is new syntax. `map` expects something callable, and
+`str::to_uppercase` is a **method path used as a function value** — the method
+written out in full, with no `self` in front and no parentheses after it, so it
+is passed along rather than called. Every method can be used this way, since a
+method is a function whose first parameter happens to be `self`:
+
+```rust
+.map(str::to_uppercase)       // pass the function itself
+.map(|w| w.to_uppercase())    // identical; the closure calls it
+```
+
+Use the short form when the closure would do nothing but forward its single
+argument. The moment you need to touch the argument — add a prefix, index it,
+pass a second parameter — write the closure.
+
 Write a **type ledger** beside a difficult chain:
 
 | Stage | Item type | Owns text? |
@@ -68,20 +83,38 @@ item type differs from the real one.
   them.
 - `try_fold(init, f)` — accumulate while allowing an early `Err` or `None`.
 
-Adapters are lazy. A consumer such as `collect` drives the pipeline, normally
-without constructing an intermediate collection between adapters.
+Adapters are **lazy**: `map` and `filter` build a description and do nothing
+else. Until a consumer such as `collect`, `sum`, or a `for` loop asks for
+values, not one closure has run. The consumer then pulls items through the whole
+chain one at a time, so a four-stage pipeline over a thousand lines never builds
+four intermediate vectors — it moves each word through all four stages before
+touching the next one.
 
-## A note on the closures
+## Why `filter` adds another `&`
 
-Track the item type one stage at a time. `iter()` over `Vec<T>` yields `&T`, while
-`into_iter()` consumes the vector and yields `T`. In addition, `filter` lends
-each item to its predicate, so filtering an iterator of `&T` presents `&&T`.
-Methods and automatic dereferencing sometimes hide that extra layer; explicit
-patterns such as `|&&n|` make it visible.
+Track the item type one stage at a time. `iter()` over `Vec<T>` yields `&T`,
+while `into_iter()` consumes the vector and yields `T`. `filter` then adds a
+layer of its own, and it is the one that surprises people.
 
-`filter` is special because it must inspect an item without consuming the item
-that may continue down the pipeline. Its predicate therefore receives `&Item`.
-If `Item` is already `&T`, the predicate sees `&&T`.
+`filter` only *decides* — the item it inspects has to survive and continue down
+the pipeline, so it cannot hand ownership to your predicate. It lends instead,
+and the predicate receives `&Item`. When `Item` is already `&T`, that makes
+`&&T`:
+
+```rust
+let nums = vec![1, 2, 3, 4];
+let evens: Vec<&i32> = nums.iter()        // Item = &i32
+    .filter(|n| **n % 2 == 0)             // n: &&i32
+    .collect();
+
+let evens: Vec<&i32> = nums.iter()
+    .filter(|&&n| n % 2 == 0)             // same thing, unwrapped in the pattern
+    .collect();
+```
+
+Both compile. Automatic dereferencing often hides the extra layer, which is why
+the count of `&` can feel arbitrary; an explicit pattern such as `|&&n|` makes
+it visible and gives you a plain `i32` to work with.
 
 ## Your turn
 

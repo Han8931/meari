@@ -51,10 +51,35 @@ and locked access so only one thread mutates at a time. That's `Arc<Mutex<T>>`.
 ## Arc: shared ownership across threads
 
 `Arc` is an atomically reference-counted counterpart to `Rc`. Clone it to give
-each thread a handle to the same value. `Arc<T>` does not make an unsafe inner
-type safe: it can cross threads only when `T` satisfies the required `Send` and
-`Sync` bounds. `Mutex<T>` supplies those synchronization guarantees for many
-shared-mutation designs.
+each thread a handle to the same value. The "atomically" is the whole
+difference: `Rc` bumps its count with ordinary addition, which two threads can
+interleave and corrupt, so `Rc` is deliberately not `Send`. `Arc` uses atomic
+instructions for the same job, which costs slightly more and is safe to share.
+
+### `Send` and `Sync`
+
+[[rust-i-threads|Threads & move]] introduced `Send`. Its partner `Sync` is the
+one this lesson needs, and the pair is easier to keep straight side by side:
+
+| Marker | Means | Test |
+| ------ | ----- | ---- |
+| `T: Send` | a `T` may be **moved** to another thread | can I hand the whole value over? |
+| `T: Sync` | a `&T` may be **shared** with another thread | can two threads hold references at once? |
+
+The two are connected by one line: `T` is `Sync` exactly when `&T` is `Send`.
+Both are derived automatically — you implement neither — and almost every
+ordinary type has both.
+
+This is what `Arc` actually demands. `Arc<T>` can cross threads only when `T` is
+both `Send` and `Sync`, and the reason is now visible: cloning an `Arc` hands a
+second thread a *shared reference* to the same `T`, which is precisely the `Sync`
+question. So `Arc` alone will not let threads share a plain `Vec` for writing —
+`Arc<T>` gives shared ownership, and shared ownership of something nobody may
+mutate is of limited use.
+
+`Mutex<T>` is what closes that gap: it is `Sync` whenever `T` is `Send`, because
+it guarantees that only one thread touches the inner value at a time. That is
+why the two are nearly always written together as `Arc<Mutex<T>>`.
 
 ## Mutex: one writer at a time
 

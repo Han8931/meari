@@ -116,9 +116,13 @@ assert_eq!(countdown.next(), Some(3));
 assert_eq!(countdown.next(), Some(2));
 ```
 
-You also get `for`-loop support because the standard library provides
-`IntoIterator` for every iterator. Do not add a second `IntoIterator`
-implementation for `Counter`; the blanket implementation already covers it.
+You also get `for`-loop support for free. A `for` loop does not require
+`Iterator` directly — it requires `IntoIterator` — but the standard library
+carries a blanket `impl<I: Iterator> IntoIterator for I`, so every iterator is
+already something a `for` loop accepts. When you write your own iterator (the
+`Counter` in this lesson's challenge included), do **not** add an `IntoIterator`
+impl for it: that blanket impl already covers your type, and a second one would
+collide with it.
 
 Returning `None` forever is conventional and the exercise tests it, but the
 base `Iterator` trait does not require every iterator to be permanently
