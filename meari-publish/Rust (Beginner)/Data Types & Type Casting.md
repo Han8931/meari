@@ -49,8 +49,11 @@ let grade: char  = 'A';      // a single Unicode scalar, in single quotes
 | `isize`| `usize`  | arch | pointer-sized (used for indexes)|
 
 If you don't annotate, an integer literal defaults to `i32` and a float to
-`f64`. Use `usize` when indexing into collections — that's what the standard
-library expects.
+`f64`. Use `usize` when indexing into collections. That is what the standard
+library asks for, and the reason is in the name: an index has to be able to
+count every element that could fit in memory, and never be negative, so Rust
+uses an unsigned integer exactly as wide as a memory address — 64 bits on a
+typical machine.
 
 ## No implicit numeric coercion
 

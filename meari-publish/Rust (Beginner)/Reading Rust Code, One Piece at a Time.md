@@ -50,6 +50,29 @@ Read it from the outside in:
 For now, think of braces as “inside this part,” parentheses as “the inputs to
 this call,” and a semicolon as “this instruction is finished.”
 
+### Two ways to put a value in a printed line
+
+You will meet both of these, and the difference is small:
+
+```rust
+let name = "Mina";
+
+println!("Hello, {name}!");        // name a variable directly in the text
+println!("Hello, {}!", name);      // leave the braces empty, pass the value after
+```
+
+The braces mark the spot where a value goes. If the value is a plain variable,
+you may write its name between them. If it is anything else — a calculation, an
+index, a function call — the braces stay empty and the value follows the text,
+after a comma:
+
+```rust
+println!("{}", 2 + 3);             // 5
+println!("{} and {}", "left", "right");  // two holes, two values, in order
+```
+
+Both forms do the same job; the course uses whichever is shorter in context.
+
 ## The smallest useful shapes
 
 You will see these shapes repeatedly:

@@ -127,6 +127,11 @@ borrow check from **compile time to runtime**: you can mutate through a shared
 reference, and if you break the "one writer" rule, it **panics** at runtime
 instead of refusing to compile.
 
+`borrow_mut()` hands back a temporary write permit for the inner value, so the
+`*` in front of it is the ordinary dereference: reach through the permit and
+change the number itself, exactly as with the `entry` counter in
+[[Vec & HashMap]].
+
 ```rust
 use std::cell::RefCell;
 

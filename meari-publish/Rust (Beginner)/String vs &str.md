@@ -199,7 +199,7 @@ let mut message = String::from("Hello");
 message.push_str(", world"); // append text
 message.push('!');           // append one character
 
-assert_eq!(message, "Hello, world!");
+assert_eq!(message, "Hello, world!"); // checks the two are equal, or panics
 ```
 
 An `&str` is a read-only view, so it cannot be grown with `push_str`.

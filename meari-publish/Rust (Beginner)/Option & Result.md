@@ -50,7 +50,7 @@ Because there's no `null`, a function that might not return something returns an
 
 ```rust
 fn first_char(s: &str) -> Option<char> {
-    s.chars().next()          // Some(c), or None if the string is empty
+    s.chars().next()          // Some(first character), or None if s is empty
 }
 
 match first_char("hi") {
@@ -58,6 +58,51 @@ match first_char("hi") {
     None    => println!("empty string"),
 }
 ```
+
+### Where does `c` come from?
+
+Nothing above declares `c`, and that is the point worth slowing down for. The
+left side of `=>` is a **pattern**, not a function call and not a comparison.
+`Some(c)` does not call `Some`, and it does not check the value against some
+`c` that already exists. It asks a question and gives an instruction at once:
+*is this value the `Some` variant? If it is, take whatever sits inside it and
+call that `c`.*
+
+So `c` is created by the pattern, it holds the `char` that was inside the
+`Some`, and it exists only inside that one arm — between the `=>` and the
+comma. The name is yours to choose: `Some(ch)` or `Some(first)` would be the
+same pattern. The `None` arm has no parentheses because that variant carries
+nothing to name.
+
+Python splits those two steps apart, which is why the fused form looks strange
+at first:
+
+```python
+c = first_char("hi")          # 1. name the result
+if c is not None:             # 2. test it
+    print(f"first is {c}")
+else:
+    print("empty string")
+```
+
+```rust
+match first_char("hi") {
+    Some(c) => println!("first is {c}"),   // test and name on one line
+    None    => println!("empty string"),
+}
+```
+
+There is a real difference hiding in that comparison. Python's `c` holds the
+*whole* result — the character or `None` — so nothing stops you from using it
+before the check. Rust's `c` is the `char` from *inside* the `Some`, and it only
+exists on the branch where there was one to take out. On the `None` branch there
+is no `c` to misuse.
+
+This is the same binding you met in [[Enums & Pattern Matching]]: `Option` is an
+ordinary enum, so `Some(c)` behaves exactly like `Message::Write(text)` did
+there. Every pattern in this lesson works the same way — in `Ok(n)` and
+`Err(e)` below, `n` and `e` are likewise new names for what each variant
+carried.
 
 The compiler won't let you use the inner value without first dealing with the
 `None` case — that's how Rust abolishes the null-pointer crash.

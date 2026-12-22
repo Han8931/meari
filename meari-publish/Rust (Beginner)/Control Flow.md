@@ -183,6 +183,6 @@ explains why Rust performs so many checks before the ownership section begins.
    error.
 
 > **Takeaway:** lean on Rust's expression orientation — `let x = if …` and
-> `let x = loop { … break v }` replace clumsy mutable temporaries. And decide
-> use a final expression rather than a mutable temporary when a branch or loop
-> is calculating a value.
+> `let x = loop { … break v }` replace clumsy mutable temporaries. When a branch
+> or loop is calculating a value, reach for a final expression rather than a
+> mutable temporary.

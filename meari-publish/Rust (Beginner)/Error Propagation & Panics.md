@@ -113,7 +113,14 @@ type Result<T> = std::result::Result<T, std::io::Error>;
 So `std::io::Result<()>` *is* `Result<(), std::io::Error>` — read it as “success
 carries no interesting value; failure carries an I/O error.” Modules often
 define a shorthand like this for their own error type, and the long form always
-works too. `Ok(())` constructs that successful empty result.
+works too.
+
+That leaves the odd-looking `Ok(())` on the last line. The two bracket pairs are
+doing different jobs: the inner `()` is the **unit value** from
+[[Functions & Expressions]], the "no useful result" value, and the outer
+`Ok(...)` wraps it as the success variant. Where a function returning
+`Result<i32, E>` ends with `Ok(total)`, one returning `Result<(), E>` has
+nothing to report, so it ends with `Ok` wrapping nothing: `Ok(())`.
 
 ## The Python contrast
 

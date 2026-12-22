@@ -97,9 +97,15 @@ impl Summary for Tweet {
 }
 
 let a = Article { title: "Rust".into(), body: "is fast".into() };
-println!("{}", a.summarize());   // "Rust: is fast"
-println!("{}", a.preview());     // "(read more)" — uses the default
+println!("{}", a.summarize());   // Rust: is fast
+println!("{}", a.preview());     // (read more) — uses the default
 ```
+
+(`"Rust".into()` converts the `&str` literal into the `String` the field
+expects. It is the same conversion `String::from("Rust")` performs, written from
+the other end: `.into()` looks at the type required here and builds it. You met
+it inside `?` in [[Error Propagation & Panics]], converting one error type into
+another.)
 
 Two different types, one shared vocabulary. Any code that works with the
 `Summary` trait can now handle both.

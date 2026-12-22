@@ -228,9 +228,23 @@ all. If a chain is fighting you, split it into named intermediate values with
 type annotations — the compiler then reports the mismatch at one short line
 instead of at the end of a long chain.
 
-`collect()` also needs to know its destination. Either annotate the variable
-(`let result: Vec<_> = ...`) or use `collect::<Vec<_>>()`; `_` asks Rust to infer
-the element type while you specify the container.
+`collect()` also needs to know its destination. Almost every other method is
+told what to do by what you pass it, but `collect` builds whatever collection
+you ask for — a `Vec`, a `String`, a `HashMap` — and nothing in the chain says
+which. So you say it, in one of two places:
+
+```rust
+let a: Vec<i32> = (1..4).collect();        // on the binding
+let b = (1..4).collect::<Vec<i32>>();      // on the call itself
+```
+
+That second spelling, `::<Vec<i32>>`, is nicknamed the **turbofish**. It is how
+you hand a type to a function call directly, the same way `<T>` hands a type to
+a generic definition; the `::` keeps it from being read as a less-than sign.
+Inside it, `_` means "work this part out for me", so `collect::<Vec<_>>()` says
+"a `Vec` of whatever the iterator was yielding." Prefer the annotated binding
+when there is one — it reads better — and reach for the turbofish in the middle
+of a chain, where there is no binding to annotate.
 
 ## Later: transforming `Option` and `Result`
 

@@ -156,6 +156,18 @@ for word in text.split_whitespace() {
 `entry(word).or_insert(0)` returns a mutable reference to the value — either the
 existing one or a freshly inserted `0` — which you then `+= 1`.
 
+The leading `*` is the dereference from [[References & Borrowing]], and the line
+is easier to read from the inside out:
+
+```rust
+let slot: &mut i32 = counts.entry(word).or_insert(0); // a &mut to the count
+*slot += 1;                                           // add 1 to the count itself
+```
+
+Without the `*` you would be trying to add `1` to the reference rather than to
+the number it points at, which Rust rejects. The one-liner is the same two steps
+with the temporary name left out.
+
 ## The same in Python
 
 These two map almost directly onto Python's `list` and `dict` — probably the

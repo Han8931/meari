@@ -102,11 +102,31 @@ fn describe(msg: Message) -> String {
 }
 ```
 
-Each arm can **bind** the data inside the variant (`x`, `y`, `text`, `r/g/b`)
-straight into local variables. These are new variables, not comparisons against
-variables that already existed. If you forget a variant, the program won't
-compile — add a new `Message` variant later and the compiler points you at every
-`match` that needs updating.
+### Where do `x`, `y`, and `text` come from?
+
+Nothing declares them, and that is worth pausing on. Everything to the left of
+`=>` is a **pattern**, not an expression: `Message::Write(text)` does not call
+anything and does not compare `text` against a variable that already exists.
+A pattern asks a question and gives an instruction in one breath: *is this value
+the `Write` variant? If so, take what is inside it and call that `text`.*
+
+So the arm **creates** `text`. Three things follow from that:
+
+- The names are yours to choose. `Message::Write(body)` is the same pattern with
+  a different name for the same payload.
+- Each name exists only inside its own arm, between the `=>` and the comma. `x`
+  and `y` do not exist in the `Write` arm, and none of them exist after the
+  `match` ends.
+- The shape of the pattern matches the shape of the variant. `Move { x, y }`
+  uses braces because that variant has named fields; `ChangeColor(r, g, b)` uses
+  parentheses and three names because that variant holds three values; `Quit`
+  takes neither, because it holds nothing to name.
+
+When you do not want a payload, say so explicitly: `_` ignores one value and
+`..` ignores the rest, as the `kind` function below does.
+
+If you forget a variant, the program won't compile — add a new `Message` variant
+later and the compiler points you at every `match` that needs updating.
 
 Here `describe` receives `Message` by value, so matching consumes the message.
 The `text` binding moves the inner `String` into that arm. Match a reference
@@ -171,7 +191,10 @@ every variant is handled — forget one and the program won't build. Python's
 ## Later: `if let` and `let else` for one case
 
 When you care about a *single* pattern, a full `match` is noisy. `if let` is the
-concise form:
+concise form. Read `if let PATTERN = value` as one unit: it is not an assignment
+inside a condition, it is "try this pattern against that value; if it fits, bind
+its names and run the block." The pattern is on the left of the `=` and the
+value on the right, the same order as the arms above.
 
 ```rust
 let message = Message::Write(String::from("hello"));
@@ -189,7 +212,11 @@ if let Message::Write(text) = message {
 }
 ```
 
-`let else` handles the "bind it or bail out" pattern cleanly:
+`let else` handles the "bind it or bail out" pattern cleanly. It reads like an
+ordinary `let` with an escape hatch bolted on: if the pattern fits, the names it
+creates stay available for the *rest of the function*; if it does not fit, the
+`else` block runs and must leave — by returning, breaking, or panicking — so
+that afterwards those names are guaranteed to exist.
 
 ```rust
 fn written_text(message: Message) -> String {

@@ -113,6 +113,27 @@ impl<T> Point<T> {
 }
 ```
 
+That line has two `<T>` and they are not a repetition. The first one
+**declares** the placeholder, exactly as `fn first<T>` does: it says "this block
+is written for some type, and I am calling it `T`." The second one **uses** that
+placeholder to say which type the block is about — `Point<T>`, the generic
+`Point`, for every choice of `T`.
+
+```rust
+impl<T> Point<T>     // declare T, then write the type being implemented
+//  ^^^      ^
+//  declares uses it
+
+impl Point<f64> {    // no declaration needed: this block is only for Point<f64>
+    fn magnitude(&self) -> f64 {
+        (self.x * self.x + self.y * self.y).sqrt()
+    }
+}
+```
+
+The second block is legal too, and it shows the distinction at work: methods
+written there exist only for `Point<f64>`, because nothing was left generic.
+
 ## Later: zero-cost monomorphization
 
 Here's the payoff. Generics cost **nothing** at runtime. At compile time Rust
