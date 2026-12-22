@@ -124,9 +124,14 @@ fn kind(msg: &Message) -> &str {
 ```
 
 Although `msg` has type `&Message`, the patterns are still written
-`Message::Quit`, not `&Message::Quit`. Rust's **match ergonomics** automatically
-looks through the reference. Because this match only borrows, the original
-message remains usable after `kind(&message)`.
+`Message::Quit`, not `&Message::Quit`. When you match on a reference, Rust looks
+through it for you and matches the value on the other side — a convenience
+called **match ergonomics**. One consequence is worth holding on to: everything
+a pattern binds is then a reference too. Had the third arm been written
+`Message::Write(text) => text`, that `text` would be a `&String`, not a
+`String`: readable, but not movable out of a message the function only borrowed.
+Because the match only borrows, the original message stays usable after
+`kind(&message)`.
 
 ### The `_` catch-all
 
@@ -213,11 +218,15 @@ pattern from the expression to run.
 A `match` is itself an expression, so it can produce a value:
 
 ```rust
+enum Light { Red, Yellow, Green }
+
+let light = Light::Yellow;
+
 let instruction = match light {
     Light::Red => "stop",
     Light::Yellow => "slow down",
     Light::Green => "go",
-};
+};                              // instruction == "slow down"
 ```
 
 All arms must return compatible types because the whole `match` has one type.
@@ -230,9 +239,11 @@ two possible shapes.
 Begin with variants that carry no data:
 
 ```rust
-enum Light { Red, Green }
+enum Light { Red, Green }       // two variants, no data
 
-let instruction = match light {
+let light = Light::Red;         // one value, one variant
+
+let instruction = match light { // one arm per variant
     Light::Red => "stop",
     Light::Green => "go",
 };

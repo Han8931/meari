@@ -158,8 +158,10 @@ directly to the ownership model you learned earlier.
 ## Later: derive generates ordinary implementations
 
 `#[derive(Debug)]` is an attribute attached to the next item. During compilation
-Rust generates an implementation much like one you could write by hand. There
-is no reflection or runtime switch involved.
+Rust writes out an ordinary `impl Debug for Point { … }` block for you, whose
+body formats each field in turn — the same code you would have typed. There is
+no reflection and no runtime switch involved; by the time the program runs, a
+derived implementation is indistinguishable from a hand-written one.
 
 Be careful with the phrase “deep copy.” `Clone` asks every field to clone itself;
 what that means follows the field's implementation. For `String` it duplicates

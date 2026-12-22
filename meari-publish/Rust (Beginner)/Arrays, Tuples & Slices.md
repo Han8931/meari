@@ -44,16 +44,42 @@ println!("{}", days[0]);       // 1 — indexing
 println!("{}", days.len());    // 3
 ```
 
-For now, treat an array as one local value with all of its elements together.
-Every index is **bounds-checked** at runtime —
-reading `days[9]` panics rather than reading random memory (that's the safety
-guarantee in action):
+An array is one value whose elements sit side by side, in order, inside the
+variable itself — on the stack for a local like `days`.
+
+Every index is **bounds-checked**, so no index can ever read memory outside the
+array. The check happens in one of two places. When the compiler can work the
+index out for itself — a literal, or a variable it can trace back to one — it
+rejects the program outright rather than letting it run:
+
+```rust
+let days = [1, 2, 3];
+// println!("{}", days[9]);  // error: this operation will panic at runtime
+                             // index out of bounds: the length is 3, index is 9
+```
+
+When the index is only known while the program runs — it came from a caller, a
+file, or the user — the check happens then, and a bad index **panics**: the
+program stops instead of reading whatever memory sat past the end (that's the
+safety guarantee in action).
+
+```rust
+fn nth(days: [i32; 3], index: usize) -> i32 {
+    days[index]          // checked on every call, against this array's length
+}
+
+nth([1, 2, 3], 0);       // 1
+nth([1, 2, 3], 9);       // panics: index out of bounds: the len is 3 but the index is 9
+```
 
 ```
   stack:  days = [ 1 | 2 | 3 ]
                     ↑
-                  days[0]        days[9] → panic! index out of bounds
+                  days[0]        days[index] where index = 9 → panic!
 ```
+
+Either way the outcome is the same promise: an out-of-range index never reads
+memory that isn't part of the array.
 
 ## Tuples: mixed types, fixed length
 
@@ -63,7 +89,7 @@ A tuple groups a fixed number of values that can each be a **different type**:
 let person: (&str, i32, bool) = ("Ana", 30, true);
 
 // access by position with .0, .1, .2
-println!("{}", person.0);      // "Ana"
+println!("{}", person.0);      // Ana
 
 // or destructure into names
 let (name, age, active) = person;
@@ -99,9 +125,13 @@ The range `1..4` includes index 1 but excludes index 4, so it selects indexes 1,
 2, and 3. This “start inclusive, end exclusive” rule makes the slice length
 `end - start`.
 
-Because a slice is a borrow, it cannot outlive the array or vector it points
-into, and the ordinary rules from [[References & Borrowing]] still apply. A
-**mutable** slice `&mut [T]` lets you edit the underlying elements in place:
+Because a slice is a borrow, the rules from [[References & Borrowing]] apply to
+it with no exceptions. Concretely: the slice cannot outlive the array or vector
+it points into, and while the slice is still in use you cannot change that
+collection — `nums` is frozen for as long as `mid` is read from, because
+changing `nums` could move the very elements `mid` points at.
+
+A **mutable** slice `&mut [T]` lets you edit the underlying elements in place:
 
 ```rust
 let mut data = [3, 1, 2];
@@ -146,7 +176,7 @@ type from length; a slice omits the length because it is stored at runtime.
 ```rust
 fn sum(values: &[i32]) -> i32 {
     let mut total = 0;
-    for &value in values {
+    for &value in values {   // each item is a &i32; the & unwraps it to an i32
         total += value;
     }
     total
@@ -157,12 +187,26 @@ let vector = vec![4, 5, 6];
 println!("{} {}", sum(&array), sum(&vector));
 ```
 
-One function accepts both collections without copying either. Rust automatically
-turns `&array` and `&vector` into the `&[i32]` view the parameter needs. No
-elements are copied.
+Two pieces of that are new.
 
-Indexing and slicing are checked at runtime. `xs[0]` panics when `xs` is empty,
-and `&xs[start..end]` panics unless `start <= end <= xs.len()`. This is why the
+**`for &value in values`.** Looping over a `&[i32]` hands you one `&i32` per
+step — a reference to each element, because the slice does not own them. The `&`
+in `&value` is not "address of" here; in a pattern it means the opposite:
+"the thing I receive is a reference, so take it apart and bind what's inside."
+So `value` is an `i32` you can add. Writing `for value in values` works too, but
+then `value` is a `&i32` and you must add `*value`.
+
+**Passing `&array` and `&vector` to a `&[i32]` parameter.** `&array` is a
+`&[i32; 3]` and `&vector` is a `&Vec<i32>` — neither is literally a `&[i32]`.
+The compiler converts both at the call site, because an array and a `Vec` both
+store their elements in one contiguous run, which is exactly what a slice points
+at. The conversion copies no elements: it just records where the run starts and
+how long it is. This is why `&[T]` is the parameter type to reach for — one
+function serves every caller.
+
+For a slice these checks always happen at runtime, because a slice's length is
+not part of its type and so cannot be known earlier. `xs[0]` panics when `xs` is
+empty, and `&xs[start..end]` panics unless `start <= end <= xs.len()`. This is why the
 study exercise explicitly promises a non-empty slice: that promise makes its
 first and last indexes valid. Later, `xs.first()` provides a non-panicking way
 to handle possibly empty input by returning an `Option`.

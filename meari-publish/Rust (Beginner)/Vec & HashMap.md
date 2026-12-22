@@ -97,9 +97,9 @@ for name in names {
 // println!("{}", names.len()); // error: names was moved into the loop
 ```
 
-Conceptually, the loop takes ownership of `names`, then yields its elements one
-at a time. Use this form when you are finished with the collection. Add `&` when
-you only want to inspect it:
+The loop takes ownership of `names` and yields its elements one at a time, so
+when it ends both the elements and the vector are gone. Use this form when you
+are finished with the collection. Add `&` when you only want to inspect it:
 
 ```rust
 let names = vec![String::from("Ana"), String::from("Bo")];
@@ -211,6 +211,8 @@ will not allow a reference into the old buffer to remain usable afterward.
 Learn collection syntax in two separate steps:
 
 ```rust
+use std::collections::HashMap;   // Vec is always in scope; HashMap must be imported
+
 let mut numbers = Vec::new();
 numbers.push(3);
 

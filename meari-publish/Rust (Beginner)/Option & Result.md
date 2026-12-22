@@ -193,10 +193,12 @@ The angle brackets provide type information; they do not access a value. At
 runtime you handle the variants you already know:
 
 ```rust
-match maybe {
-    Some(number) => number,
-    None => 0,
-}
+let maybe: Option<i32> = Some(7);
+
+let number = match maybe {
+    Some(number) => number,     // 7 — the value inside
+    None => 0,                  // the fallback when there is none
+};
 ```
 
 You are ready to continue when you can choose `Option` for absence, `Result` for

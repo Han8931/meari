@@ -68,13 +68,23 @@ println!("{} is {}", u.name, u.age);   // dot access
    }
 ```
 
-To mutate a field, the whole binding must be `mut` (you can't mark individual
-fields mutable):
+To mutate a field, the whole binding must be `mut`. Rust has no per-field
+mutability — `mut` describes the binding, so marking it makes every field
+changeable:
 
 ```rust
-let mut u = u;
-u.age += 1;             // needs `mut u`
+let mut u = User {
+    name: String::from("Ana"),
+    age: 30,
+    active: true,
+};
+
+u.age += 1;             // allowed: the binding is `mut`
 ```
+
+If you already have a plain `let u`, you can hand its value to a new mutable
+binding with `let mut u = u;`. That is not a no-op: the value moves out of the
+old binding into the new one, which happens to carry the same name.
 
 A struct owns its owned fields. Field access therefore follows the same move
 rules as any other value:
@@ -171,8 +181,22 @@ The three receiver forms, and when to reach for each:
 “Consumes” means the method receives the actual value rather than a reference.
 After `let total = r.consume();`, the caller cannot use `r` again. By contrast,
 `r.area()` only borrows `r`, and that temporary borrow ends after the call.
-Calling an `&mut self` method also requires a mutable binding such as `let mut
-r` and temporarily prevents other access to that value.
+
+Calling an `&mut self` method requires a mutable binding such as `let mut r`,
+and for the duration of that call `r` is exclusively borrowed: the one-mutable-
+borrow rule from [[References & Borrowing]] means nothing else may hold a
+reference to `r` while the call runs. In straight-line code like `r.scale(2);`
+you never notice, because the borrow begins and ends on that line. You notice
+when a reference into `r` is still alive across the call:
+
+```rust
+let w = &r.width;   // shared borrow of r starts here
+r.scale(2);         // error: cannot borrow `r` as mutable — it is also
+println!("{w}");    // borrowed as immutable, and `w` is still used here
+```
+
+Drop the `println!`, and the shared borrow ends before `scale` is called, so the
+same code compiles.
 
 Note the two call syntaxes: `Rectangle::new(..)` uses `::` because `new` is an
 **associated function** (no `self`, like a static/class method). `r.area()` uses
@@ -227,21 +251,43 @@ ownership moves into `book.title`; the old local `title` cannot be used. The
 number `120` is copied into `pages`. The struct now owns all its fields and drops
 them when the struct itself goes out of scope.
 
-Calling `book.is_long()` is roughly method-call syntax for
-`Book::is_long(&book)`. Rust automatically creates the `&book` borrow required
-by the receiver; you normally do not write `(&book).is_long()`. This explains
-why a method declared with `&self` does not take ownership even though the call
-is written with `book.`. Automatic borrowing is only syntax convenience—the
-ordinary borrowing rules still apply.
+## What the dot does
+
+Give `Book` a method, and the dot call has an exact long form:
+
+```rust
+impl Book {
+    fn is_long(&self) -> bool {
+        self.pages > 300
+    }
+}
+
+let book = Book { title: String::from("Rust Notes"), pages: 120 };
+
+book.is_long();           // what you write
+Book::is_long(&book);     // what it means — the same call
+```
+
+Rust creates the `&book` borrow the `&self` receiver needs; you never write
+`(&book).is_long()` yourself. That is why a method declared with `&self` does
+not take ownership even though the call reads as `book.`. The borrow is created
+for you, but it is an ordinary borrow and obeys every rule above.
 
 ## Syntax checkpoint
 
 Separate the type, the value, and its behavior:
 
 ```rust
-struct Rectangle { width: u32, height: u32 } // define the shape
-let r = Rectangle { width: 3, height: 4 };   // create one value
-r.area();                                    // call behavior on it
+struct Rectangle { width: u32, height: u32 }    // define the shape
+
+impl Rectangle {                                // where its behavior lives
+    fn area(&self) -> u32 {
+        self.width * self.height
+    }
+}
+
+let r = Rectangle { width: 3, height: 4 };      // create one value
+println!("{}", r.area());                       // 12 — call behavior on it
 ```
 
 A struct definition lists `field: Type`; a struct value lists `field: value`.
@@ -258,7 +304,8 @@ fields together” to “exactly one of these alternatives.”
 1. **Trace:** For `Book { title, pages: 120 }`, identify which field moves and
    which copies.
 2. **Build:** Define `Book` with `title: String` and `pages: u32`.
-3. **Fill:** Add `is_long(&self) -> bool` returning whether `pages > 300`.
+3. **Fill:** Add `is_short(&self) -> bool` returning whether `pages < 100`, the
+   same shape as the `is_long` method above.
 4. **Compare receivers:** Explain what would change if the method took
    `&mut self` or `self`.
 5. **Create:** Construct a `Book`, call the method, and print the result.

@@ -102,8 +102,18 @@ fn main() -> std::io::Result<()> {
 }
 ```
 
-Read `Result<(), std::io::Error>` as “success carries no interesting value;
-failure carries an I/O error.” `Ok(())` constructs that successful empty result.
+`std::io::Result<()>` is not a different kind of `Result`. The `std::io` module
+defines it as a shorthand:
+
+```rust
+// in the standard library
+type Result<T> = std::result::Result<T, std::io::Error>;
+```
+
+So `std::io::Result<()>` *is* `Result<(), std::io::Error>` — read it as “success
+carries no interesting value; failure carries an I/O error.” Modules often
+define a shorthand like this for their own error type, and the long form always
+works too. `Ok(())` constructs that successful empty result.
 
 ## The Python contrast
 
@@ -168,7 +178,7 @@ bugs. Next we put `Option` and borrowing to work with growable collections in
 
 ## Expand `?` in your head
 
-For a `Result`, `operation()?` means approximately:
+For a `Result`, `operation()?` expands to exactly this:
 
 ```rust
 let value = match operation() {
@@ -180,8 +190,16 @@ let value = match operation() {
 On success, `?` unwraps the `Ok` value and execution continues. On failure, it
 returns early from the **whole enclosing function**, not merely the current
 block. Therefore that function must return a compatible `Result` (or `Option`
-when `?` is used on an `Option`). The `.into()` allows certain error types to be
-converted into the function's declared error type.
+when `?` is used on an `Option`).
+
+That `.into()` is the one piece worth spelling out. It converts the error you
+caught into the error type your function declares, and it is allowed whenever
+the declared type says how to build itself from the caught one — that is, when
+it implements `From<CaughtError>`. In `parse_sum` both types are
+`ParseIntError`, so the conversion is from a type to itself and does nothing.
+You feel `.into()` working later, when one function propagates two different
+error types into a single declared one; until then, read `?` as “unwrap or
+return the error.”
 
 Use `match` when this function can recover locally; use `?` when the caller is
 better placed to decide.
@@ -193,10 +211,10 @@ I/O error or a parsing error. Real applications commonly define an error enum
 with one variant for each case. Libraries can then match those variants and
 respond precisely.
 
-You will also encounter `Box<dyn std::error::Error>`, which roughly means “an
-owned value of some type implementing the `Error` trait.” It is convenient for
-small applications that only need to report several possible errors. Its parts
-are introduced later:
+You will also encounter `Box<dyn std::error::Error>`, which means “an owned
+value of some type implementing the `Error` trait, whichever type that turns out
+to be.” It is convenient for small applications that only need to report several
+possible errors. Its parts are introduced later:
 
 - [[Traits]] explains `dyn Error`.
 - [[Box, Rc & RefCell]] explains `Box`.

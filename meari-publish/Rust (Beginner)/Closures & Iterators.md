@@ -131,6 +131,26 @@ let result: Vec<i32> = v.iter()
    [20,40,60]             ← .collect() finally DRIVES the whole pipeline
 ```
 
+### Counting the `&` in a closure's parameter
+
+Those `|&&x|` and `|&x|` patterns are the part beginners stumble on, and they
+are not decoration: each `&` undoes one layer of reference, and you can work out
+how many you need every time.
+
+- `v.iter()` yields `&i32` — a reference to each element, since the vector keeps
+  owning them.
+- `map` hands its closure that item as-is, so the parameter is an `&i32`, and
+  `|&x|` unwraps it to an `i32`. (`|x| *x * 10` is the same thing written with a
+  dereference instead of a pattern.)
+- `filter` is the odd one: it only inspects items and never passes them on, so
+  it lends its closure a reference *to the item it already holds* — a `&&i32`.
+  Two layers, so `|&&x|` takes both off and `x` is a plain `i32`.
+
+If a closure parameter ever confuses you, write `|x|`, compile, and read the
+type rustc names in the error. That is faster than guessing, and it is the same
+question every time: what did this iterator yield, and did the adapter add a
+reference of its own?
+
 ### Common adapters and consumers
 
 | Adapter (lazy) | Produces                              |
@@ -201,10 +221,12 @@ These three starting points control ownership:
 | `values.iter_mut()` | `&mut T` | mutable borrow; edit in place |
 | `values.into_iter()` | `T` | consumes the collection |
 
-This is the ownership lesson in iterator form. If a closure receives extra `&`
-characters, first ask which iterator you created. For beginners, splitting a
-long chain into named intermediate values and adding a type annotation often
-makes the compiler message easier to understand.
+This is the ownership lesson in iterator form, and it is the first half of the
+`&` counting above: `.iter()` gives closures `&T` items, `.iter_mut()` gives
+`&mut T`, and `.into_iter()` gives owned `T` values that need no unwrapping at
+all. If a chain is fighting you, split it into named intermediate values with
+type annotations — the compiler then reports the mismatch at one short line
+instead of at the end of a long chain.
 
 `collect()` also needs to know its destination. Either annotate the variable
 (`let result: Vec<_> = ...`) or use `collect::<Vec<_>>()`; `_` asks Rust to infer

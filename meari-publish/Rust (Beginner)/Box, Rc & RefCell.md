@@ -42,9 +42,10 @@ types that own heap data and add extra powers on top. Three carry you a long way
    HEAP:  stores dynamically allocated data that an owner refers to
 ```
 
-These are storage locations, not ownership modes. A stack value may own heap
-data, as `String` does, and a value implementing `Copy` is determined by its
-type—not merely by where a particular value happens to reside.
+These are storage locations, not ownership modes. A value on the stack may own
+data on the heap — that is exactly what a `String` is: a fixed-size handle in
+the stack frame pointing at characters on the heap. And whether a value is
+`Copy` follows from its type, not from where it happens to be stored.
 
 ## `Box<T>`: put a value on the heap
 

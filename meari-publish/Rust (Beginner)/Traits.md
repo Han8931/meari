@@ -115,14 +115,15 @@ fn notify<T: Summary>(item: &T) {
     println!("Breaking! {}", item.summarize());
 }
 
-// identical, using the `impl Trait` shorthand:
-fn notify(item: &impl Summary) {
+// The same function, written with the `impl Trait` shorthand. Pick one of the
+// two — a crate cannot define `notify` twice.
+fn notify_shorthand(item: &impl Summary) {
     println!("Breaking! {}", item.summarize());
 }
 ```
 
-That `<T: PartialOrd>` from the generics lesson was exactly this pattern —
-`PartialOrd` is just a trait for "can be ordered."
+That `<T: std::fmt::Display>` from the generics lesson was exactly this pattern —
+`Display` is just a trait for "can be printed with `{}`."
 
 ## Static dispatch: the beginner default
 
@@ -182,7 +183,8 @@ genuine heterogeneous collection such as `Vec<Box<dyn Summary>>`.
   object — any error type behind one pointer.
 - `Fn`, `FnMut`, and `FnOnce` in the next lesson,
   [[Closures & Iterators]], are traits implemented by closures.
-- `PartialOrd` in [[Generics]] is the "can be compared" trait.
+- `Display` in [[Generics]] is the "can be printed with `{}`" trait; the bound
+  `<T: Display>` there is a trait bound exactly like `<T: Summary>` here.
 
 One rule to know: you can `impl` a trait for a type only if **you define the
 trait, or you define the type** (the "orphan rule"). It stops two crates from
