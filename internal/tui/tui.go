@@ -251,6 +251,12 @@ type Model struct {
 	lessonJumpIdx int
 	inLessonJump  bool
 
+	// Lesson tabs (lesson_tabs.go): the open lectures, the current one, and
+	// whether the next lecture startTopicView opens goes in a new tab.
+	tabs          []lessonTab
+	tabIdx        int
+	newTabPending bool
+
 	// Lecture editing (":edit"/"i" on a file-backed lecture): the lesson source
 	// is loaded into a Vim editor; ":w" saves it back through the vault service.
 	// topicPathByID maps a curriculum topic to its source note path, populated
@@ -693,6 +699,8 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		case "z", "o":
 			m.toggleZoom()
 			return m, nil
+		case "q", "c", "ctrl+q": // close the lesson tab, like Vim's window close
+			return m.closeTab()
 		}
 		return m, nil // unknown window command: ignore, like Vim
 	}
@@ -741,6 +749,8 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		case ",":
 			m.pendingLeader = true
 			return m, nil
+		case "t", "T":
+			return m.openSelectedInNewTab()
 		}
 		var enter bool
 		m.sidebar, enter = m.sidebar.Update(msg)
@@ -809,6 +819,13 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		case ",":
 			m.pendingLeader = true
 			return m, nil
+		case "H", "L": // previous / next lesson tab; a count moves that many
+			n := max(1, m.lesson.readerCount)
+			m.lesson.readerCount = 0
+			if msg.String() == "H" {
+				n = -n
+			}
+			return m.switchTab(n)
 		case "ctrl+o":
 			return m.lessonJumpBack()
 		case "ctrl+i", "tab": // terminals deliver ⌃i as Tab; Tab is otherwise unused here
@@ -949,6 +966,11 @@ func (m Model) handleMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 	switch msg.Action {
 	case tea.MouseActionPress:
 		if msg.Button == tea.MouseButtonLeft {
+			if p == paneLesson {
+				if tm, cmd, ok := m.clickTab(msg.X, msg.Y); ok { // a lesson tab
+					return tm, cmd
+				}
+			}
 			if p == paneSidebar && !m.sidebarCollapsed {
 				// Click a curriculum row to select and load it, mirroring Enter.
 				// A click on the pane header just focuses.
@@ -1093,7 +1115,12 @@ func (m Model) shellCols() []shellColumn {
 			}
 		}
 		title := soloTitle(names, active, m.paneTitle(m.focus))
-		return []shellColumn{{w: m.width - paneGutter, panes: []shellPane{{id: m.focus, title: title, h: m.contentH}}}}
+		sp := shellPane{id: m.focus, title: title, h: m.contentH}
+		if m.focus == paneLesson && m.showTabStrip() {
+			prefix, w := m.tabPrefix()
+			sp.header = m.tabHeader(prefix, w, true)
+		}
+		return []shellColumn{{w: m.width - paneGutter, panes: []shellPane{sp}}}
 	}
 	var cols []shellColumn
 	if m.sidebarW > 0 {
@@ -1117,7 +1144,12 @@ func (m Model) shellCols() []shellColumn {
 		w  int
 	}{{paneLesson, m.lessonW}, {paneEditor, m.editorW}, {paneChat, m.chatW}} {
 		if p.w > 0 {
-			cols = append(cols, shellColumn{w: p.w, panes: []shellPane{{id: p.id, title: m.paneTitle(p.id), h: m.contentH}}})
+			sp := shellPane{id: p.id, title: m.paneTitle(p.id), h: m.contentH}
+			if p.id == paneLesson && m.showTabStrip() {
+				prefix, w := m.tabPrefix()
+				sp.header = m.tabHeader(prefix, w, m.focus == paneLesson)
+			}
+			cols = append(cols, shellColumn{w: p.w, panes: []shellPane{sp}})
 		}
 	}
 	return cols
@@ -1190,6 +1222,9 @@ func (m Model) updateCmdLine(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 // names — or, once a course verb is typed, its argument completed against the
 // built-in languages and vault courses (":topic nos⇥" → the full course id).
 func (m Model) exCandidates() []string {
+	if c := m.tabArgCandidates(m.cmdLine.Value()); c != nil {
+		return c
+	}
 	if c := topicArgCandidates(m.deps.Svc, m.cmdLine.Value()); c != nil {
 		return c
 	}
@@ -2084,6 +2119,7 @@ func (m *Model) installCurriculum(c curriculum.Curriculum, startID string) tea.C
 	m.curriculum = true
 	m.lang, m.level = c.Lang, c.Level
 	m.curr = c
+	m.resetTabs() // tabs belong to one course
 	m.topicByID = map[string]curriculum.Topic{}
 	for _, t := range c.Topics() {
 		m.topicByID[t.ID] = t
@@ -2154,6 +2190,11 @@ func (m *Model) startTopicView(t curriculum.Topic, view string) tea.Cmd {
 	if view != "quiz" {
 		view = "lesson"
 	}
+	var tab lessonTab
+	restoreTab := false
+	if view == "lesson" && m.curriculum {
+		tab, restoreTab = m.enterLessonTab(t.ID)
+	}
 	m.currentTopicID = t.ID
 	m.currentTopicView = view
 	m.topic = t.Title
@@ -2197,6 +2238,9 @@ func (m *Model) startTopicView(t curriculum.Topic, view string) tea.Cmd {
 		// restored, and cross-mode-restored contexts.
 		m.lesson.setCodeLang(challengeLang(ch))
 		m.syncLessonPresentation()
+		if restoreTab && m.lessonSplit() {
+			m.lesson.setCursor(tab.line, tab.col) // where the tab was left
+		}
 	}
 	// A lesson lecture reads top-to-bottom, so in the legacy single-pane view
 	// it must always open at the first line — whether freshly shown or

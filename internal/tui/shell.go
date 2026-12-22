@@ -37,6 +37,9 @@ type shellPane struct {
 	id    pane
 	title string
 	h     int
+	// header, when set, is the pane's whole header row already rendered (the
+	// lesson tab strip); title is then only the plain-text label.
+	header string
 }
 
 // shellColumn is a vertical strip of panes sharing one width (w is the
@@ -117,7 +120,11 @@ func renderShellPanes(cols []shellColumn, bodies map[pane]string, focus pane, h 
 		}
 		var rows []string
 		for _, p := range c.panes {
-			rows = append(rows, paneHeader(p.title, c.w+paneGutter, p.id == focus))
+			if p.header != "" {
+				rows = append(rows, p.header)
+			} else {
+				rows = append(rows, paneHeader(p.title, c.w+paneGutter, p.id == focus))
+			}
 			if b := fitBlock(bodies[p.id], c.w, p.h); b != "" {
 				pad := strings.Repeat(" ", paneGutter)
 				rows = append(rows, pad+strings.ReplaceAll(b, "\n", "\n"+pad))

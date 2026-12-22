@@ -31,6 +31,20 @@ func init() {
 			desc: "clear the chat, or erase saved progress/drafts (asks first)",
 			run:  func(m Model, _ string, f []string) (tea.Model, tea.Cmd) { return m.cmdClear(f) }},
 
+		// Tabs (lesson_tabs.go)
+		{name: "tabnew", aliases: []string{"tabe", "tabedit"}, args: "<lesson>", group: "Tabs",
+			desc: "open a lesson in a new tab (t on a course-tree row)",
+			run:  func(m Model, a string, _ []string) (tea.Model, tea.Cmd) { return m.cmdTabNew(a) }},
+		{name: "tabclose", aliases: []string{"tabc"}, group: "Tabs", desc: "close the current lesson tab (⌃w q)",
+			run: func(m Model, _ string, _ []string) (tea.Model, tea.Cmd) { return m.closeTab() }},
+		{name: "tabnext", aliases: []string{"tabn"}, group: "Tabs", desc: "next lesson tab (L in the lesson)",
+			run: func(m Model, _ string, _ []string) (tea.Model, tea.Cmd) { return m.switchTab(1) }},
+		{name: "tabprevious", aliases: []string{"tabp", "tabprev", "tabN"}, group: "Tabs",
+			desc: "previous lesson tab (H in the lesson)",
+			run:  func(m Model, _ string, _ []string) (tea.Model, tea.Cmd) { return m.switchTab(-1) }},
+		{name: "tabonly", aliases: []string{"tabo"}, group: "Tabs", desc: "close every other lesson tab",
+			run: func(m Model, _ string, _ []string) (tea.Model, tea.Cmd) { return m.cmdTabOnly() }},
+
 		// Study
 		{name: "submit", aliases: []string{"run"}, group: "Study", desc: "check your answer (run the tests)",
 			run: func(m Model, _ string, _ []string) (tea.Model, tea.Cmd) { return m, m.startRun() }},
@@ -125,6 +139,9 @@ var tutorKeySections = []helpSection{
 		{"⌃s · ⌃r", "check your answer (⌃r is Vim redo in the editor)"},
 		{"⌃n", "next challenge"},
 		{",n", "fold the course tree"},
+		{"t / T", "course tree: open the lesson in a new tab"},
+		{"H / L", "lesson: previous / next tab"},
+		{"⌃w q", "close the lesson tab"},
 		{"click ▸ Check answer", "run the tests (top bar)"},
 		{"mouse", "click focuses · drag copies · wheel scrolls"},
 		{"chat ⌃f ⌃b ⌃d ⌃u", "page / half-page scroll"},
