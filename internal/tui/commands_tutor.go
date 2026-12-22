@@ -150,7 +150,7 @@ var tutorKeySections = []helpSection{
 	{"Lecture pane (Vim reader)", [][2]string{
 		{"h j k l · w b · gg G", "move (counts too: 5j, 3w)"},
 		{"click", "put the cursor there"},
-		{"H M L · zz zt zb", "top / middle / bottom of screen · scroll cursor there"},
+		{"M · zz zt zb", "middle of screen · scroll cursor to center / top / bottom"},
 		{"]] [[ · gO", "next / previous heading · outline of headings"},
 		{"f F t T · ;", "jump to a character, repeat"},
 		{"v · V … y · yy · yip", "copy selection (V: whole lines) · line · paragraph or code block"},
@@ -159,6 +159,7 @@ var tutorKeySections = []helpSection{
 		{"gd", "follow the [[wikilink]] under the cursor"},
 		{"⌃o / ⌃i", "jump back / forward across lectures"},
 		{",ff", "fuzzy-jump to any lecture"},
+		{",fg", "search every lecture's text, jump to the line"},
 		{"i a o O · :edit", "edit the lecture source (⌃s / :w saves)"},
 	}},
 }

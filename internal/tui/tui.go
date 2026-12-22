@@ -232,12 +232,14 @@ type Model struct {
 	// "n" folds the sidebar; from the editor any other key replays the
 	// swallowed "," so its repeat-find binding still works.
 	pendingLeader bool
-	// pendingFind arms the ",ff" fuzzy lecture-finder chord (",f" then "f").
+	// pendingFind arms the lecture-finder chords (",f" then "f" or "g").
 	pendingFind bool
 
-	// Fuzzy lecture finder (",ff"): a full-screen overlay listing every lecture
-	// so the learner can jump to one. Mirrors the vault finder's shape.
+	// Lecture finder (tutor_finder.go): a full-screen overlay listing every
+	// lecture so the learner can jump to one. Mirrors the vault finder's shape.
+	// finderGrep is ",fg" — matching lecture contents rather than titles (",ff").
 	finderMode   bool
+	finderGrep   bool
 	finderInput  textinput.Model
 	finderCursor int
 	topicResults []topicResult
@@ -726,19 +728,29 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	}
 
 	// A leader chord lives for exactly one keystroke: clear it here so a stray
-	// "," can never carry across a focus change or non-editor key.
+	// "," can never carry across a focus change or non-editor key. The ",f"
+	// finder chord is one keystroke longer and clears the same way.
 	leader := m.pendingLeader
 	m.pendingLeader = false
+	find := m.pendingFind
+	m.pendingFind = false
 
 	switch m.focus {
 	case paneSidebar:
-		// The ",n" fold chord works from the course list too — same keys as
-		// the editor's Normal mode (mirrors the vault TUI's sidebar).
+		// The ",n" fold and ",ff"/",fg" finder chords work from the course list
+		// too — same keys as the editor's Normal mode (mirrors the vault TUI's
+		// sidebar).
 		if leader {
-			if msg.String() == "n" {
+			switch msg.String() {
+			case "n":
 				return m.cmdFold()
+			case "f":
+				m.pendingFind = true
 			}
 			return m, nil
+		}
+		if find {
+			return m.openFinderChord(msg.String())
 		}
 		switch msg.String() {
 		case ":":
@@ -800,16 +812,12 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			case "n":
 				return m.cmdFold()
 			case "f":
-				m.pendingFind = true // ",ff": arm the fuzzy lecture finder
+				m.pendingFind = true // ",ff" / ",fg": arm the lecture finder
 			}
 			return m, nil
 		}
-		if m.pendingFind {
-			m.pendingFind = false
-			if msg.String() == "f" {
-				return m.openLessonFinder()
-			}
-			return m, nil
+		if find {
+			return m.openFinderChord(msg.String())
 		}
 		switch msg.String() {
 		case ":":

@@ -831,6 +831,29 @@ func (c *chatModel) search(q string, forward bool) bool {
 	return false
 }
 
+// searchFromTop puts the cursor on the nth (0-based) match of q counting from
+// the top of the document, for a jump that knows which match it wants (",fg").
+// Reports whether that many matches were there: nth is counted in the lecture
+// source, and rendering can drop or fold text, so when the document holds fewer
+// the cursor stays on the first match rather than wrapping past it.
+func (c *chatModel) searchFromTop(q string, nth int) bool {
+	c.curLine, c.curCol = 0, -1 // -1 so a match in column 0 of line 0 counts
+	if !c.search(q, true) {
+		c.curCol = 0 // nothing matched: leave a real cursor behind, not the -1
+		return false
+	}
+	first := [2]int{c.curLine, c.curCol}
+	for i := 0; i < nth; i++ {
+		if !c.search(q, true) {
+			return false
+		}
+		if ([2]int{c.curLine, c.curCol}) == first {
+			return false // wrapped: fewer matches rendered than in the source
+		}
+	}
+	return true
+}
+
 // setMatch places the cursor on a match found at byte offset byteIdx of line li
 // and records its span for highlighting.
 func (c *chatModel) setMatch(li, byteIdx int) {
