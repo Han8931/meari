@@ -41,6 +41,23 @@ first pass should leave you with one usable idea per lesson:
 | Generics → Traits → Derive → Iterators | recognize `<T>`; implement a small trait; derive `Debug`; use `.iter().map(...).sum()` | monomorphization, trait objects, closure trait names |
 | Modules | split a small program into modules and add a dependency | visibility edge cases and larger package layouts |
 
+### The three projects
+
+The lessons practice one idea at a time; the three **Projects** at the end make
+them work together, which is a different skill and the one that transfers. Each
+project is larger than a lesson exercise, names the lessons it reviews, and ends
+with stretch goals that have no tests. Between them they revisit every required
+lesson in the course:
+
+| Project | Reviews |
+| --- | --- |
+| 1: Score Report | variables, types and casting, functions, control flow, slices, borrowing, `String` vs `&str` |
+| 2: Inventory Tracker | structs, enums, `Option`/`Result`, `?`, `Vec`/`HashMap`, derives |
+| 3: Task Tracker | traits, generics, closures and iterators, modules |
+
+Do them in order, after the lesson each one depends on. If a project sends you
+back to re-read a lesson, that is the project working.
+
 Sections explicitly marked **Later** or **Optional** are reference material.
 They are there when you meet the syntax in real code, not a gate you must pass
 before the next lesson. Rust often feels slow at first because the compiler
@@ -81,6 +98,11 @@ about your current mental model. Change one thing at a time and check again.
 
 ## Project Structure
 - [[rust-b-modules|Modules & Cargo Dependencies]]
+
+## Projects
+- [[rust-b-project-scores|Project 1: Score Report]]
+- [[rust-b-project-inventory|Project 2: Inventory Tracker]]
+- [[rust-b-project-tracker|Project 3: Task Tracker]]
 
 ## Optional: Deeper Memory
 - [[rust-b-smart-pointers|Box, Rc & RefCell]]

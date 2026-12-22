@@ -9,7 +9,7 @@ study:
     }
   kind: code
   lang: rust
-  prompt: 'Complete `first_char(text: &str) -> Option<char>` with `text.chars().next()`. `next()` returns `Some(character)` for non-empty text and `None` for empty text.'
+  prompt: 'Complete `first_char(text: &str) -> Option<char>` so it returns `Some(c)` for the first character of the text and `None` when the text is empty. Build it from the character iterator rather than indexing, and return the result directly without a `match`.'
   hint: |
     Iterate the text as characters with `.chars()`, then ask that iterator for its next item — it already returns `Some(c)` or `None`, exactly the return type, so you can hand it straight out.
   starter: |

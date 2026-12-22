@@ -9,7 +9,7 @@ study:
     }
   kind: code
   lang: rust
-  prompt: 'Complete `full_name(first: &str, last: &str) -> String` with `format!("{first} {last}")`. It borrows two string slices and returns a new owned `String`.'
+  prompt: 'Complete `full_name(first: &str, last: &str) -> String` so it joins the two borrowed slices with a single space and returns a new owned `String`. The caller must still be able to use both arguments afterwards.'
   hint: |
     The inputs are borrowed `&str` slices but the output is a fresh owned `String`. A formatting macro lets you interpolate both names with a space between and produces a `String` for you.
   starter: |
@@ -19,6 +19,8 @@ study:
   tests:
     - assert_eq!(full_name("Ana", "Smith"), "Ana Smith");
     - assert_eq!(full_name("Rust", "Learner"), "Rust Learner");
+    - assert_eq!(full_name("", ""), " ");
+    - let first = String::from("Ada"); let last = String::from("Lovelace"); let joined = full_name(&first, &last); assert_eq!(joined, "Ada Lovelace"); assert_eq!(first, "Ada"); assert_eq!(last, "Lovelace");
 subject: Rust (Beginner)
 title: String vs &str
 ---
